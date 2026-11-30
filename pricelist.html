@@ -197,7 +197,7 @@ input[type=range]{accent-color:var(--goldL);cursor:pointer;width:100%}
 .sum-lbl{font-size:11px;color:var(--muted);margin-bottom:3px;font-weight:500}
 .sum-val{font-size:16px;font-weight:700;color:var(--gold)}
 .sum-unit{font-size:10px;color:var(--sub);margin-top:1px}
-.cart-table-wrap{flex:1;min-height:0;overflow-y:auto;background:var(--surface);border:2.5px solid var(--border);border-radius:10px;box-shadow:var(--sh)}
+.cart-table-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:auto;background:var(--surface);border:2.5px solid var(--border);border-radius:10px;box-shadow:var(--sh)}
 table{width:100%;border-collapse:collapse;font-size:11px}
 th{padding:7px 8px;background:var(--goldBg);color:var(--gold);font-weight:700;font-size:10px;letter-spacing:0;border-bottom:2.5px solid var(--border);text-align:center;white-space:nowrap;position:sticky;top:0;z-index:1}
 td{padding:6px 8px;border-bottom:1px solid var(--borderL);text-align:center;vertical-align:middle;font-size:11px}
@@ -374,6 +374,7 @@ td.tp{color:var(--green);font-weight:700;direction:ltr;font-size:12px}
           <div class="rr bl"><span class="rl" id="r_supLbl">سود تامین‌کننده</span><span class="rv" id="r_sup">—</span></div>
           <div class="rp-div"></div>
           <div class="rr alt"><span class="rl">هزینه حمل هر عدد</span><span class="rv" id="r_ship">—</span></div>
+          <div class="rr bl"><span class="rl" id="r_feeLbl">کارمزد انتقال وجه چین</span><span class="rv" id="r_fee">—</span></div>
           <div class="rp-div"></div>
           <div class="rr hl"><span class="rl">جمع پایه</span><span class="rv" id="r_base">—</span></div>
           <div class="rr gc"><span class="rl" id="r_scLbl">سود اسمارت‌چیپ</span><span class="rv" id="r_sc">—</span></div>
@@ -789,6 +790,10 @@ function getWeightKg(){
   return (weightG / count) / 1000;
 }
 
+// ─── کارمزدِ ثابتِ انتقالِ پول در چین (هر ردیفِ محاسبه، سرشکن بینِ تعداد) ───
+const TRANSFER_FEE_CNY = 100; // یوان
+const TRANSFER_FEE_USD = 15;  // دلار
+
 // ─── CALC ───
 function calc(){
   try{updateXHint();}catch(e){}
@@ -842,8 +847,19 @@ function calc(){
     wcs.innerHTML='<div class="empty">کالا یا وزن انتخاب نشده</div>';
   }
 
+  // ⚠️ (۱۴۰۵/۰۹/۰۹) کارمزدِ ثابتِ جابه‌جاییِ پول در چین — طبق درخواستِ صریحِ کاربر:
+  // همیشه ۱۰۰ یوان (اگر قیمتِ خرید یوانی است) یا ۱۵ دلار (اگر دلاری است)، برایِ
+  // هر ردیفِ محاسبه *یک‌بار*، و بینِ تعدادِ همان ردیف سرشکن می‌شود (سهمِ هر عدد =
+  // کارمزد ÷ تعداد). با نرخِ بالایِ صفحه (¥= یا $=) به ریال تبدیل و به «جمع پایه»
+  // (بهای تمام‌شده) اضافه می‌شود؛ پس درصدِ سودِ اسمارت‌چیپ روی آن هم اعمال می‌شود،
+  // ولی درصدِ سودِ تأمین‌کننده نه. فقط وقتی قیمتِ خرید وارد شده باشد اعمال می‌شود.
+  const feeAmt = buyCur==='CNY' ? TRANSFER_FEE_CNY : TRANSFER_FEE_USD;
+  const feeSym = buyCur==='CNY' ? '¥' : '$';
+  const feeTotalIRR = (buy>0 && rate>0) ? feeAmt*rate : 0;
+  const feePP = feeTotalIRR/qty;
+
   // قیمت نهایی
-  const base=buyIRR+supProfit+shipPP;
+  const base=buyIRR+supProfit+shipPP+feePP;
   const scProfit=base*(scPct/100);
   const final=base+scProfit;
   const supTotal=supProfit*qty;
@@ -882,6 +898,8 @@ function calc(){
   document.getElementById('r_buy').textContent=toDisp(buyIRR);
   document.getElementById('r_sup').textContent=toDisp(supProfit);
   document.getElementById('r_ship').textContent=toDisp(shipPP);
+  document.getElementById('r_feeLbl').textContent=`کارمزد انتقال چین (${feeAmt} ${feeSym} ÷ تعداد)`;
+  document.getElementById('r_fee').textContent=toDisp(feePP);
   document.getElementById('r_base').textContent=toDisp(base);
   document.getElementById('r_sc').textContent=toDisp(scProfit);
   document.getElementById('r_final').textContent=final>0 ? (dispMode==='yuan' && safeCny>0 ? fmt(final/safeCny,2) : fmt(final)) : '—';
@@ -900,7 +918,7 @@ function calc(){
   // ذخیره نمی‌شد — پس وقتی آیتم به سبد اضافه می‌شد، سبد همیشه فقط ریال
   // نشون می‌داد، حتی اگه لحظه‌ی محاسبه رویِ «یوانی» بودید. حالا با خودِ
   // آیتم ذخیره می‌شه تا سبد بدونه با چه ارزی باید نمایش بده.
-  lastCalc={part:sel?sel.part:'',qty,buyCur,buyPrice:buy,buyIRR,supPct,supProfit,supTotal,supFromSC,supFromSCAmount,supFromSCTotal,shipMode,shipRate:sr,shipPP,scPct,scProfit,scTotal,base,final,totalPrice:final*qty,cartonKg,wKg:wKg||0,activeGrp,dispMode,safeCny};
+  lastCalc={part:sel?sel.part:'',qty,buyCur,buyPrice:buy,buyIRR,supPct,supProfit,supTotal,supFromSC,supFromSCAmount,supFromSCTotal,shipMode,shipRate:sr,shipPP,feeAmt,feeSym,feeTotalIRR,feePP,scPct,scProfit,scTotal,base,final,totalPrice:final*qty,cartonKg,wKg:wKg||0,activeGrp,dispMode,safeCny};
 }
 
 function setCur(c){
@@ -950,8 +968,9 @@ function resetCalcForm(){
   document.getElementById('dropdown').innerHTML='';
   document.getElementById('dropdown').classList.remove('show');
   document.getElementById('r_partName').textContent='';
+  document.getElementById('r_feeLbl').textContent='کارمزد انتقال وجه چین';
   // ریست نتیجه
-  ['r_final','r_buy','r_sup','r_ship','r_base','r_sc'].forEach(id=>{
+  ['r_final','r_buy','r_sup','r_ship','r_fee','r_base','r_sc'].forEach(id=>{
     document.getElementById(id).textContent='—';
   });
   document.getElementById('r_total').style.display='none';
@@ -1009,6 +1028,7 @@ function renderCart(){
       <td class="num" style="color:var(--blue)">${it.supPct}٪</td>
       <td class="num">${it.shipMode||'—'}</td>
       <td class="num">${money(it.shipPP)}</td>
+      <td class="num">${it.feePP>0?money(it.feePP):'—'}</td>
       <td class="num" style="color:var(--gold)">${it.scPct}٪</td>
       <td class="fp">${money(it.final)}</td>
       <td class="tp">${money(it.totalPrice)}</td>
@@ -1018,12 +1038,12 @@ function renderCart(){
   container.innerHTML=`<table>
     <thead><tr>
       <th>#</th><th>پارت نامبر</th><th>تعداد</th><th>خرید</th><th>هزینهٔ خرید</th>
-      <th>سود ت.</th><th>نوع حمل</th><th>حمل/عدد</th><th>SC٪</th>
+      <th>سود ت.</th><th>نوع حمل</th><th>حمل/عدد</th><th>کارمزد/عدد</th><th>SC٪</th>
       <th>قیمت/عدد</th><th>جمع کل</th><th></th>
     </tr></thead>
     <tbody>${trows}</tbody>
     <tfoot><tr class="foot-row">
-      <td colspan="10" class="foot-lbl">جمع کل پیش‌فاکتور</td>
+      <td colspan="11" class="foot-lbl">جمع کل پیش‌فاکتور</td>
       <td class="tp" style="font-size:13px">${allYuan ? fmt(totalSale,2)+' ¥' : fmt(totalSale)+' ﷼'}</td>
       <td></td>
     </tr></tfoot>
