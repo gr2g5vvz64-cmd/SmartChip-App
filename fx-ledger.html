@@ -994,7 +994,7 @@ function fxFingerprint(obj){
 // ⚠️ (۱۴۰۵/۰۷/۱۴) طبقِ درخواستِ صریحِ کاربر: نوارِ کناری شفاف‌تر شد — «ثبتِ سریع» جدا و رنگی در بالا، و بعد بخش‌هایِ
 // همیشه‌باز با عنوان و آیکنِ هر مورد (به‌جایِ آکاردئونِ هم‌شکل). شناسه‌ها (id) و عمل‌ها (action) همان قبلی‌اند.
 // ⚠️ شناسه‌یِ نسخه — برایِ اینکه (مخصوصاً رویِ گوشی) معلوم باشد کدام نسخه بالا آمده؛ در «❓ راهنما» پایینِ پنجره دیده می‌شود
-const FX_BUILD = '1405.07.23-9';
+const FX_BUILD = '1405.09.09-1';
 // ⚠️ (۱۴۰۵/۰۷/۲۱) «واریز مستقیم به صراف»: حسابِ مجازیِ سمتِ سرور (نباید در انتخابِ حساب‌ها یا فهرستِ حساب‌ها دیده شود)
 const FX_DIRECT_BANK = 'واریز مستقیم به صراف';
 const NAV_QUICK = [
@@ -1748,6 +1748,13 @@ async function renderCustomerLedger(main, cachedData){
   const lastEvent = data.events.length ? data.events[data.events.length-1] : null;
   const realRialBalance = lastEvent ? lastEvent.runningRial : 0;
   const realYuanBalance = lastEvent ? lastEvent.runningYuan : 0;
+  // ⚠️ (۱۴۰۵/۰۹/۰۹) طبق درخواستِ کاربر: ستونِ «مانده‌یِ کلِ مشتری بعد از این سند» در جدولِ فاکتورها.
+  // عدد مستقیم از runningYuanِ همین دفتر (جدولِ «دفتر کامل») برداشته می‌شود تا همیشه با آن یکی باشد.
+  // مثبت = مشتری بدهکار است، منفی = اعتبارِ مشتری نزدِ ما. (فقط صفحهٔ مشتری؛ صفحهٔ تأمین‌کننده تغییری نکرد.)
+  const runAfterOrder = new Map();
+  (data.events||[]).forEach(e=>{ if(e && e.type==='order' && e.runningYuan!=null) runAfterOrder.set(String(e.id), Number(e.runningYuan)); });
+  const runAfterTxt = (id)=> runAfterOrder.has(String(id)) ? fmtYuan(runAfterOrder.get(String(id))) : '—';
+  const runAfterTip = (id)=>{ if(!runAfterOrder.has(String(id))) return ''; const v=runAfterOrder.get(String(id)); return v>0.01 ? 'مشتری بدهکار است' : (v<-0.01 ? 'اعتبارِ مشتری نزدِ ما' : 'تسویه'); };
   main.innerHTML = `
     <div class="page-head">
       <button class="btn btn-ghost btn-sm" id="backBtn" style="margin-bottom:10px">‹ بازگشت به لیست مشتریان</button>
@@ -1769,20 +1776,21 @@ async function renderCustomerLedger(main, cachedData){
     <div class="toolbar" style="margin-bottom:10px"><div></div><input id="customerOrdersSearchInput" type="text" placeholder="🔍 جستجو در همه‌ی ستون‌ها..." value="${customerOrdersSearchQuery}" style="min-width:200px"></div>
     <div class="table-wrap" style="margin-bottom:20px">
       <table>
-        <thead><tr><th>نوع</th><th>شماره</th><th class="col-right">تاریخ</th><th>مبلغ فاکتور (یوان)</th><th>مانده (یوان)</th><th>وضعیت تسویه</th><th>نرخ میانگین وزنی (برای هلو)</th><th>معادل ریالی حسابداری</th><th>قفل</th><th></th></tr></thead>
+        <thead><tr><th>نوع</th><th>شماره</th><th class="col-right">تاریخ</th><th>مبلغ فاکتور (یوان)</th><th>مانده (یوان)</th><th title="مانده‌یِ کلِ مشتری (همه‌یِ فاکتورها و واریزی‌ها) بعد از ثبتِ همین سند — همان ستونِ «مانده یوانی» در دفترِ کامل. مثبت = مشتری بدهکار، منفی = اعتبارِ مشتری">مانده‌یِ کلِ مشتری بعد از این سند</th><th>وضعیت تسویه</th><th>نرخ میانگین وزنی (برای هلو)</th><th>معادل ریالی حسابداری</th><th>قفل</th><th></th></tr></thead>
         <tbody>
           ${(()=>{
             const filteredOrders = data.orderStatus.filter(o=>matchesSearch([
-              o.orderType==='invoice'?'فاکتور':'پیش‌فاکتور', o.invoiceNo, o.date, o.yuanAmount, o.remainingYuan,
+              o.orderType==='invoice'?'فاکتور':'پیش‌فاکتور', o.invoiceNo, o.date, o.yuanAmount, o.remainingYuan, runAfterOrder.get(String(o.id)),
               o.closed?'تسویه‌شده':'باز', o.weightedAvgRate, o.rialEquivalentForAccounting, o.isLocked?'قفل‌شده':'',
             ], customerOrdersSearchQuery));
-            return filteredOrders.length===0 ? `<tr class="empty-row"><td colspan="10">${customerOrdersSearchQuery?'چیزی پیدا نشد':'هنوز فاکتوری ثبت نشده'}</td></tr>` :
+            return filteredOrders.length===0 ? `<tr class="empty-row"><td colspan="11">${customerOrdersSearchQuery?'چیزی پیدا نشد':'هنوز فاکتوری ثبت نشده'}</td></tr>` :
             filteredOrders.map(o=>`<tr>
             <td>${o.orderType==='invoice'?'فاکتور':'پیش‌فاکتور'}</td>
             <td class="num">${o.invoiceNo||'—'}<div class="fx-docid" title="شمارهٔ سیستمیِ پیش‌فاکتور — در تحلیل‌ها با همین شماره ارجاع می‌دهم">#${o.id}</div>${o.note?`<div class="fx-note">${fxc_esc(o.note)}</div>`:''}</td>
             <td class="date-cell">${o.date}</td>
             <td class="num">${fmtYuan(o.yuanAmount)}</td>
             <td class="num">${fmtYuan(o.remainingYuan)}</td>
+            <td class="num" title="${runAfterTip(o.id)}">${runAfterTxt(o.id)}</td>
             <td>${o.closed ? '<span class="status-chip closed">✅ تسویه‌شده</span>' : '<span class="status-chip open">⏳ باز</span>'}</td>
             <td class="num">${o.weightedAvgRate ? fmt(o.weightedAvgRate,0) : '—'}</td>
             <td class="num">${o.rialEquivalentForAccounting ? fmtRial(o.rialEquivalentForAccounting) : '—'}</td>
@@ -1797,11 +1805,12 @@ async function renderCustomerLedger(main, cachedData){
           <td colspan="3" style="text-align:left">جمعِ کل</td>
           <td class="num">${fmtYuan(data.orderStatus.reduce((s,o)=>s+Number(o.yuanAmount||0),0))}</td>
           <td class="num">${fmtYuan(data.orderStatus.reduce((s,o)=>s+Number(o.remainingYuan||0),0))}</td>
-          <td colspan="4"></td>
+          <td colspan="6"></td>
         </tr></tfoot>` : ''}
       </table>
     </div>
     <div class="note" style="background:var(--paper);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:11.5px;color:var(--ink-soft)">
+      📒 <strong>مانده‌یِ کلِ مشتری بعد از این سند</strong> = همان مانده‌یِ تجمعیِ «دفتر کامل» بعد از ثبتِ همین فاکتور (به ترتیبِ تاریخ). مثبت یعنی مشتری بدهکار است، منفی یعنی اعتبار دارد. ستونِ «مانده (یوان)» فقط مانده‌یِ خودِ همین فاکتور است.<br>
       🔒 <strong>قفل‌کردن</strong> یعنی: بعد از ثبتِ نرخِ میانگینِ این فاکتور تو هلو، این عدد دیگه با ویرایش/حذفِ پرداخت‌های قدیمی خودکار تغییر نمی‌کنه — همون عددی که تو هلو ثبت کردید، برای همیشه ثابت می‌مونه.
     </div>
     ${data.excessYuan > 0.01 ? `<div class="tag yuan" style="margin-bottom:16px">⚠️ مازاد ${fmtYuan(data.excessYuan)} — پرداختی که به هیچ فاکتوری تعلق نگرفته (منتظر فاکتور بعدی)</div>` : ''}
@@ -1989,8 +1998,8 @@ async function renderCustomerLedger(main, cachedData){
     showHistoryModal(data.orderStatus.find(x=>x.id==b.dataset.histOrder));
   }));
   main.querySelector('#exportOrdersBtn').addEventListener('click', ()=>{
-    const rows = [['نوع','شماره','تاریخ','مبلغ فاکتور (یوان)','مانده (یوان)','وضعیت','نرخ میانگین وزنی','معادل ریالی حسابداری']];
-    data.orderStatus.forEach(o=>rows.push([o.orderType==='invoice'?'فاکتور':'پیش‌فاکتور', o.invoiceNo||'', o.date, o.yuanAmount, o.remainingYuan, o.closed?'تسویه‌شده':'باز', o.weightedAvgRate||'', o.rialEquivalentForAccounting||'']));
+    const rows = [['نوع','شماره','تاریخ','مبلغ فاکتور (یوان)','مانده (یوان)','مانده‌یِ کلِ مشتری بعد از این سند (یوان)','وضعیت','نرخ میانگین وزنی','معادل ریالی حسابداری']];
+    data.orderStatus.forEach(o=>rows.push([o.orderType==='invoice'?'فاکتور':'پیش‌فاکتور', o.invoiceNo||'', o.date, o.yuanAmount, o.remainingYuan, runAfterOrder.has(String(o.id)) ? runAfterOrder.get(String(o.id)) : '', o.closed?'تسویه‌شده':'باز', o.weightedAvgRate||'', o.rialEquivalentForAccounting||'']));
     xlsxDownload(`فاکتورهای-${currentCustomer}.xlsx`, 'فاکتورها', rows);
   });
 }
