@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.29-1 (۱۴۰۵-۰۹-۲۹)
+     API: /api/suppliers/suppliers/ ، /api/suppliers/import/ ، /api/suppliers/bulk/ -->
+<html lang="fa" dir="rtl">
+<head>
+<script src="./vendor-xlsx.js" defer></script>
+<meta charset="UTF-8">
+<script>
+(function(){
+  var NEW='https://api.smartchipelec.com', OLD='https://smartchip-backend.onrender.com';
+  if(!window.fetch || window.__madarFetch) return; window.__madarFetch = true;
+  var orig = window.fetch.bind(window), downUntil = 0;
+  window.fetch = function(input, init){
+    var url = (typeof input === 'string') ? input : null;
+    if(!url || url.indexOf(NEW) !== 0) return orig(input, init);
+    var alt = OLD + url.slice(NEW.length);
+    if(Date.now() < downUntil) return orig(alt, init);
+    return orig(url, init).catch(function(err){ downUntil = Date.now() + 5*60*1000; return orig(alt, init); });
+  };
+})();
+</script>
+<script src="./madar-auth.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏬 تأمین‌کنندگان بازار — مدار</title>
+<style>
+@import url('./vendor-fonts.css');
+:root{--bg:#0f1117;--surface:#1d212e;--card:#262b3d;--border:#363c54;--accent:#f0a500;--text:#f7f8fb;--muted:#a3aac4;--green:#22c55e;--red:#ef4444;--blue:#3b82f6;--accent-text:#0f1117}
+html[data-theme="light"]{--bg:#a9c8ec;--surface:#c3dbf3;--card:#c3dbf3;--border:#7ea3cc;--accent:#0e7d6b;--text:#0f1f36;--muted:#3f5875;--green:#15803d;--red:#dc2626;--blue:#1e40af;--accent-text:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Vazirmatn',sans-serif;background:var(--bg);color:var(--text);direction:rtl;padding:18px 22px;font-weight:450}
+a{color:var(--blue);text-decoration:none}
+h1{font-size:22px;font-weight:800}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.top .sp{flex:1}
+.btn{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}.btn.dng{color:var(--red)}
+input,textarea,select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;width:100%}
+input.err,textarea.err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,68,.35)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar input[type=search]{max-width:340px}.bar select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:3px 11px;font-size:12px;cursor:pointer}
+.chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.tag{display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1px 8px;font-size:11px;margin:1px}
+#bulk{display:none;gap:8px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin-bottom:10px}
+#bulk input{width:170px}
+.wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:calc(100vh - 250px)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--surface);text-align:right;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;z-index:1}
+th.s{cursor:pointer}th.s:hover{color:var(--accent)}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:rgba(127,127,127,.08)}
+.ph{direction:ltr;display:block;text-align:right;font-variant-numeric:tabular-nums}
+.sm{color:var(--muted);font-size:12px;max-width:300px;white-space:pre-wrap;word-break:break-word}
+.bd{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:30px 14px;overflow:auto;z-index:50}
+.bd.on{display:flex}
+.md{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;width:100%;max-width:640px}
+.md.wide{max-width:1100px}
+.md h2{font-size:17px;margin-bottom:12px}
+.fg{margin-bottom:10px}.fg label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:9px 16px;font-size:13px;display:none;z-index:99}
+#ban{display:none;background:rgba(239,68,68,.15);border:1px solid var(--red);border-radius:10px;padding:9px 14px;margin-bottom:10px;font-size:13px}
+.dup{color:var(--red)}.new{color:var(--green)}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="btn" href="index.html">‹ مدار</a>
+  <h1>🏬 تأمین‌کنندگان بازار <span id="cnt" style="font-size:13px;color:var(--muted)"></span></h1>
+  <span class="sp"></span>
+  <button class="btn" onclick="$('vcf').click()">📥 ورود از VCF</button>
+  <button class="btn" onclick="exportX()">📤 خروجی اکسل</button>
+  <button class="btn pri" onclick="edit(null)">+ افزودن</button>
+  <input id="vcf" type="file" accept=".vcf,text/vcard" style="display:none" onchange="onVcf(this)">
+</div>
+<div id="ban">⚠️ اتصال به سرور برقرار نشد. <button class="btn" onclick="load()">تلاش دوباره</button></div>
+<div class="bar">
+  <input id="q" type="search" placeholder="🔍 جستجو در همهٔ ستون‌ها (نام، شماره، کالا، آدرس…)" oninput="q=this.value;render()">
+  <select id="sortSel" onchange="sk=this.value;sd=1;render()">
+    <option value="name">مرتب‌سازی: نام</option><option value="company">شرکت</option><option value="created">جدیدترین</option>
+  </select>
+  <button class="btn" onclick="q='';cf='';$('q').value='';render()">✕ پاک‌کردن فیلتر</button>
+</div>
+<div class="chips" id="chips"></div>
+<div id="bulk">
+  <b id="bn"></b>
+  <input id="bcat" placeholder="نامِ دسته…">
+  <button class="btn" onclick="bulk('add_category')">➕ افزودن دسته</button>
+  <button class="btn" onclick="bulk('remove_category')">➖ برداشتن دسته</button>
+  <button class="btn dng" onclick="bulk('delete')">🗑 حذفِ انتخاب‌شده‌ها</button>
+  <button class="btn" onclick="sel.clear();render()">لغو انتخاب</button>
+</div>
+<div class="wrap"><table>
+  <thead><tr>
+    <th><input type="checkbox" id="all" onchange="selAll(this.checked)" style="width:auto"></th>
+    <th class="s" onclick="srt('name')">نام ⇅</th><th class="s" onclick="srt('company')">شرکت ⇅</th>
+    <th>شماره‌ها</th><th>دسته‌ها</th><th>کالاها / توضیح</th><th>آدرس</th><th>لینک‌ها</th>
+    <th class="s" onclick="srt('created')">ثبت ⇅</th><th></th>
+  </tr></thead>
+  <tbody id="tb"></tbody>
+</table></div>
+
+<div class="bd" id="mEdit"><div class="md">
+  <h2 id="eTitle">تأمین‌کننده</h2>
+  <div class="fg"><label>نام *</label><input id="fName"></div>
+  <div class="fg"><label>شرکت / فروشگاه</label><input id="fComp"></div>
+  <div class="fg"><label>شماره‌ها (هر خط یک شماره)</label><textarea id="fPh" rows="3" style="direction:ltr"></textarea></div>
+  <div class="fg"><label>دسته‌ها (با ویرگول جدا کنید)</label><input id="fCats"><div id="fCatSug" class="chips" style="margin:6px 0 0"></div></div>
+  <div class="fg"><label>کالاها / توضیح</label><textarea id="fProd" rows="3"></textarea></div>
+  <div class="fg"><label>آدرس</label><textarea id="fAddr" rows="2"></textarea></div>
+  <div class="fg"><label>لینک‌ها (هر خط یکی)</label><textarea id="fLinks" rows="2" style="direction:ltr"></textarea></div>
+  <div class="act"><button class="btn" onclick="closeM('mEdit')">انصراف</button><button class="btn pri" onclick="save()">ذخیره</button></div>
+</div></div>
+
+<div class="bd" id="mImp"><div class="md wide">
+  <h2>📥 پیش‌نمایشِ ورود از VCF — <span id="iSum"></span></h2>
+  <div class="act" style="justify-content:flex-start;margin:0 0 10px">
+    <button class="btn" onclick="impSel('new')">فقط جدیدها</button><button class="btn" onclick="impSel('all')">همه</button><button class="btn" onclick="impSel('none')">هیچ‌کدام</button>
+  </div>
+  <div class="wrap" style="max-height:55vh"><table><thead><tr><th></th><th>نام</th><th>شماره‌ها</th><th>دسته‌هایِ پیشنهادی</th><th>وضعیت</th></tr></thead><tbody id="iTb"></tbody></table></div>
+  <div class="act"><button class="btn" onclick="closeM('mImp')">انصراف</button><button class="btn pri" onclick="doImport()">ورودِ انتخاب‌شده‌ها</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const API='https://api.smartchipelec.com/api/suppliers/';
+const $=id=>document.getElementById(id);
+let S=[], sel=new Set(), q='', cf='', sk='name', sd=1, editId=null, IMP=[];
+const D1='۰۱۲۳۴۵۶۷۸۹', D2='٠١٢٣٤٥٦٧٨٩';
+const fa2en=s=>String(s??'').replace(/[۰-۹]/g,d=>D1.indexOf(d)).replace(/[٠-٩]/g,d=>D2.indexOf(d));
+const nf=s=>fa2en(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3200)}
+function closeM(id){$(id).classList.remove('on')}
+function shDate(iso){try{const p=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso));const g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')}catch(e){return ''}}
+async function api(method,path,body){
+  const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){let m='خطا '+r.status;try{const j=await r.json();m=JSON.stringify(j)}catch(e){}throw new Error(m)}
+  return r.status===204?null:r.json();
+}
+/*PARSE_START*/
+function normPhone(p){let d=fa2en(p).replace(/[^\d+]/g,'');if(d.startsWith('+98'))d='0'+d.slice(3);else if(d.startsWith('0098'))d='0'+d.slice(4);else if(/^98\d{10}$/.test(d))d='0'+d.slice(2);return d.replace(/\D/g,'')}
+const RULES=[
+ ['رله',/relay|رله/i],
+ ['مقاومت / خازن / دیود',/\b(res|cap|diode|ntc|pol)\b|مقاوم|خازن|دیود/i],
+ ['LED و نمایشگر',/\bled\b|\blcd\b|segment|سگمنت|نمایشگر/i],
+ ['کانکتور و اتصالات',/\bcon\b|connector|کانکتور|سوکت|socket|terminal|ترمینال|header|هوزینگ|jumper|سیم|کابل|جا ?فیوز|جا ?باتری|\bidc\b|اتصالات/i],
+ ['IC و نیمه‌هادی',/\bic\b|transistor|ترانزیستور|mosfet|ماسفت|igbt|optocoupler|رگولاتور/i],
+ ['فیوز و حرارتی',/fuse|فیوز|ترموسوییچ|ترموفیوز|thermo/i],
+ ['ابزار و مواد مصرفی',/ابزار|tools?\b|قلع|خمیر|چسب|شمش|روغن|solder/i],
+ ['برد مدار چاپی',/\bpcb\b|مدار چاپی|پلی ?کربنات/i],
+ ['منبع تغذیه و ماژول',/منبع تغذیه|power|module|ماژول/i],
+ ['ریموت',/remote|ریموت/i],
+ ['سلف',/\bind\b|سلف|inductor/i],
+ ['فن',/\bfan\b|(^|\s)فن(\s|$)/i],
+ ['همه‌کاره',/all ?place|همه چیز/i]
+];
+const suggest=t=>RULES.filter(r=>r[1].test(t)).map(r=>r[0]);
+function parseVcf(txt){
+  const unesc=s=>s.replace(/\\n/gi,'\n').replace(/\\([,;:\\])/g,'$1').trim();
+  txt=txt.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'');
+  const out=[];
+  (txt.match(/BEGIN:VCARD[\s\S]*?END:VCARD/gi)||[]).forEach(card=>{
+    const f={},lab={};
+    card.split('\n').forEach(l=>{
+      const i=l.indexOf(':'); if(i<1) return;
+      const head=l.slice(0,i).split(';')[0].toUpperCase(), val=l.slice(i+1);
+      const g=head.includes('.')?head.split('.')[0]:'', k=head.split('.').pop();
+      (f[k]=f[k]||[]).push({v:val,g}); if(k==='X-ABLABEL') lab[g]=val;
+    });
+    const first=k=>f[k]&&f[k][0]?unesc(f[k][0].v):'';
+    let name=first('FN'); if(!name) name=(first('N').split(';').filter(Boolean).reverse().join(' ')).trim();
+    if(!name) return;
+    const company=first('ORG').split(';').filter(Boolean).join(' - ');
+    const phones=[...new Set((f.TEL||[]).map(t=>normPhone(t.v)).filter(p=>p.length>=5))];
+    const address=(f.ADR||[]).map(a=>{
+      const p=a.v.split(';').map(unesc), txt=[p[2],p[3],p[4]].filter(Boolean).join('، ');
+      const lb=lab[a.g]; return txt?((lb&&!/^_\$/.test(lb)?lb+': ':'')+txt):'';
+    }).filter(Boolean).join('\n');
+    const links=[...new Set((f.URL||[]).map(u=>unesc(u.v)).filter(u=>/^(https?:|www\.|t\.me)/i.test(u)))];
+    const products=first('NOTE');
+    out.push({name,company,phones,address,links,products,categories:suggest(products+' '+name+' '+company)});
+  });
+  return out;
+}
+/*PARSE_END*/
+async function load(){
+  try{S=await api('GET','suppliers/');$('ban').style.display='none'}catch(e){$('ban').style.display='block'}
+  render();
+}
+function view(){
+  const nq=nf(q), dq=normPhone(q);
+  let r=S.filter(s=>{
+    if(cf==='__none'&&(s.categories||[]).length) return false;
+    if(cf&&cf!=='__none'&&!(s.categories||[]).includes(cf)) return false;
+    if(!nq) return true;
+    if(nf([s.name,s.company,s.address,s.products,(s.categories||[]).join(' '),(s.links||[]).join(' ')].join(' ')).includes(nq)) return true;
+    return dq.length>=3&&(s.phones||[]).some(p=>normPhone(p).includes(dq));
+  });
+  const key=s=>sk==='created'?s.created_at:nf(s[sk]||'');
+  r.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*sd});
+  if(sk==='created') r.reverse();
+  return r;
+}
+function render(){
+  const r=view(), cats={};
+  S.forEach(s=>(s.categories||[]).forEach(c=>cats[c]=(cats[c]||0)+1));
+  const none=S.filter(s=>!(s.categories||[]).length).length;
+  $('chips').innerHTML='<span class="chip '+(cf===''?'on':'')+'" onclick="cf=\'\';render()">همه ('+S.length+')</span>'
+   +Object.keys(cats).sort((a,b)=>cats[b]-cats[a]).map(c=>'<span class="chip '+(cf===c?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+' ('+cats[c]+')</span>').join('')
+   +(none?'<span class="chip '+(cf==='__none'?'on':'')+'" onclick="cf=\'__none\';render()">بدون دسته ('+none+')</span>':'');
+  document.querySelectorAll('#chips [data-c]').forEach(e=>e.onclick=()=>{cf=e.dataset.c;render()});
+  $('cnt').textContent='('+r.length+' از '+S.length+')';
+  $('tb').innerHTML=r.length?r.map(s=>'<tr>'
+   +'<td><input type="checkbox" style="width:auto" data-id="'+s.id+'" '+(sel.has(s.id)?'checked':'')+'></td>'
+   +'<td><b>'+esc(s.name)+'</b></td><td>'+esc(s.company)+'</td>'
+   +'<td>'+(s.phones||[]).map(p=>'<a class="ph" href="tel:'+esc(p)+'">'+esc(p)+'</a>').join('')+'</td>'
+   +'<td>'+(s.categories||[]).map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
+   +'<td class="sm">'+esc(s.products)+'</td><td class="sm">'+esc(s.address)+'</td>'
+   +'<td>'+(s.links||[]).map(u=>'<a class="ph" target="_blank" rel="noopener" href="'+esc(/^https?:/i.test(u)?u:'https://'+u)+'">🔗 '+esc(u.replace(/^https?:\/\//i,'').slice(0,28))+'</a>').join('')+'</td>'
+   +'<td class="sm">'+shDate(s.created_at)+'</td>'
+   +'<td style="white-space:nowrap"><button class="btn" data-e="'+s.id+'">ویرایش</button> <button class="btn dng" data-d="'+s.id+'">حذف</button></td></tr>').join('')
+   :'<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «ورود از VCF» یا «+ افزودن»')+'</td></tr>';
+  $('tb').querySelectorAll('[data-id]').forEach(e=>e.onchange=()=>{const id=+e.dataset.id;e.checked?sel.add(id):sel.delete(id);bar()});
+  $('tb').querySelectorAll('[data-e]').forEach(e=>e.onclick=()=>edit(+e.dataset.e));
+  $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>del(+e.dataset.d));
+  bar();
+}
+function bar(){$('bulk').style.display=sel.size?'flex':'none';$('bn').textContent=sel.size+' مورد انتخاب شد'}
+function selAll(on){view().forEach(s=>on?sel.add(s.id):sel.delete(s.id));render()}
+function srt(k){if(sk===k)sd=-sd;else{sk=k;sd=1}$('sortSel').value=k;render()}
+function edit(id){
+  editId=id;const s=id?S.find(x=>x.id===id):{};
+  $('eTitle').textContent=id?'ویرایش تأمین‌کننده':'افزودن تأمین‌کنندهٔ جدید';
+  $('fName').value=s.name||'';$('fComp').value=s.company||'';$('fPh').value=(s.phones||[]).join('\n');
+  $('fCats').value=(s.categories||[]).join('، ');$('fProd').value=s.products||'';$('fAddr').value=s.address||'';$('fLinks').value=(s.links||[]).join('\n');
+  document.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
+  const all=[...new Set(S.flatMap(x=>x.categories||[]))].sort();
+  $('fCatSug').innerHTML=all.map(c=>'<span class="chip" data-s="'+esc(c)+'">'+esc(c)+'</span>').join('');
+  $('fCatSug').querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{const cur=splitList($('fCats').value);if(!cur.includes(e.dataset.s))cur.push(e.dataset.s);$('fCats').value=cur.join('، ')});
+  $('mEdit').classList.add('on');$('fName').focus();
+}
+const splitList=v=>[...new Set(String(v).split(/[\n,،;]+/).map(x=>x.trim()).filter(Boolean))];
+async function save(){
+  const name=$('fName').value.trim();
+  if(!name){$('fName').classList.add('err');$('fName').focus();toast('⚠️ نام را وارد کنید');return}
+  const phones=[...new Set(splitList($('fPh').value).map(normPhone).filter(Boolean))];
+  const clash=S.find(s=>s.id!==editId&&((s.phones||[]).some(p=>phones.includes(normPhone(p)))||nf(s.name)===nf(name)));
+  if(clash&&!confirm('«'+clash.name+'» با همین نام یا شماره قبلاً ثبت شده. باز هم ذخیره شود؟')) return;
+  const body={name,company:$('fComp').value.trim(),phones,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
+  try{
+    if(editId) await api('PATCH','suppliers/'+editId+'/',body); else await api('POST','suppliers/',body);
+    closeM('mEdit');toast('✅ ذخیره شد');await load();
+  }catch(e){toast('❌ '+e.message)}
+}
+async function del(id){
+  const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+'» حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
+  try{await api('DELETE','suppliers/'+id+'/');sel.delete(id);toast('🗑 حذف شد');await load()}catch(e){toast('❌ '+e.message)}
+}
+async function bulk(action){
+  const ids=[...sel], cat=$('bcat').value.trim();
+  if(!ids.length) return;
+  if(action!=='delete'&&!cat){$('bcat').classList.add('err');toast('⚠️ نامِ دسته را بنویسید');return}
+  $('bcat').classList.remove('err');
+  if(action==='delete'&&!confirm(ids.length+' تأمین‌کننده حذف شوند؟ این کار برگشت‌پذیر نیست.')) return;
+  try{const r=await api('POST','bulk/',{ids,action,category:cat});sel.clear();toast('✅ '+r.affected+' مورد انجام شد');await load()}catch(e){toast('❌ '+e.message)}
+}
+function onVcf(inp){
+  const f=inp.files[0]; if(!f) return; inp.value='';
+  const rd=new FileReader();
+  rd.onload=()=>{
+    IMP=parseVcf(String(rd.result));
+    if(!IMP.length){toast('⚠️ هیچ مخاطبی در فایل پیدا نشد');return}
+    const names=new Set(S.map(s=>nf(s.name))), phs=new Set(S.flatMap(s=>(s.phones||[]).map(normPhone)));
+    IMP.forEach(x=>{
+      x.dup=names.has(nf(x.name))||x.phones.some(p=>phs.has(p));
+      names.add(nf(x.name));x.phones.forEach(p=>phs.add(p));x.on=!x.dup;
+    });
+    renderImp();$('mImp').classList.add('on');
+  };
+  rd.readAsText(f,'utf-8');
+}
+function renderImp(){
+  $('iSum').textContent=IMP.length+' مخاطب — '+IMP.filter(x=>!x.dup).length+' جدید، '+IMP.filter(x=>x.dup).length+' تکراری';
+  $('iTb').innerHTML=IMP.map((x,i)=>'<tr><td><input type="checkbox" style="width:auto" data-i="'+i+'" '+(x.on?'checked':'')+'></td>'
+   +'<td><b>'+esc(x.name)+'</b><div class="sm">'+esc(x.company)+'</div></td>'
+   +'<td>'+x.phones.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td>'
+   +'<td>'+x.categories.map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
+   +'<td class="'+(x.dup?'dup':'new')+'">'+(x.dup?'تکراری':'جدید')+'</td></tr>').join('');
+  $('iTb').querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{IMP[+e.dataset.i].on=e.checked});
+}
+function impSel(m){IMP.forEach(x=>x.on=m==='all'?true:m==='none'?false:!x.dup);renderImp()}
+async function doImport(){
+  const items=IMP.filter(x=>x.on);
+  if(!items.length){toast('⚠️ هیچ موردی انتخاب نشده');return}
+  try{const r=await api('POST','import/',{items});closeM('mImp');toast('✅ '+r.created+' تأمین‌کننده اضافه شد'+(r.skipped?' ('+r.skipped+' تکراری رد شد)':''));await load()}
+  catch(e){toast('❌ '+e.message)}
+}
+function exportX(){
+  const rows=[['نام','شرکت','شماره‌ها','دسته‌ها','کالاها / توضیح','آدرس','لینک‌ها','تاریخ ثبت']]
+   .concat(view().map(s=>[s.name,s.company,(s.phones||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
+  const fn='تامین-کنندگان-بازار-'+shDate(new Date().toISOString());
+  if(window.XLSX){
+    const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
+    ws['!cols']=[28,24,30,30,44,40,36,12].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,'تأمین‌کنندگان');wb.Workbook={Views:[{RTL:true}]};
+    XLSX.writeFile(wb,fn+'.xlsx');
+  }else{
+    const csv='\ufeff'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=fn+'.csv';a.click();
+  }
+}
+document.querySelectorAll('.bd').forEach(b=>b.addEventListener('mousedown',e=>{if(e.target===b)b.classList.remove('on')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.bd.on').forEach(b=>b.classList.remove('on'))});
+load();
+</script>
+</body>
+</html>
