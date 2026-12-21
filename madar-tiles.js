@@ -19,7 +19,7 @@ window.MADAR_TILES = [
   { key:'priceList',  icon:'💰', title:'Price List',           desc:'ماشین‌حساب قیمت‌دهی قطعات',                            href:'pricelist.html',   perm:'page.pricelist',   group:'sales' },
   { key:'fxLedger',   icon:'💱', title:'دفتر ارزی',            desc:'تسویه ریال⇄یوان با مشتریان و تأمین‌کننده',              href:'fx-ledger.html',   perm:'page.fxledger',    group:'fin' },
   { key:'erp',        icon:'🏭', title:'ERP',                  desc:'تدارکات، بازرگانی، مالی، ردیابی محموله',               href:'erp.html',         perm:'page.erp',         group:'fin' },
-  { key:'suppliers',  icon:'🏬', title:'تأمین‌کنندگان بازار', desc:'فروشندگانِ بازار — جستجو، دسته‌بندی، ویرایش، ورود از VCF، خروجیِ Excel', href:'suppliers.html', perm:'page.erp', group:'fin' },
+  { key:'suppliers',  icon:'🏬', title:'تأمین‌کنندگان بازار', desc:'فروشندگانِ بازار — جستجو، دسته‌بندی، ویرایش، ورود از VCF، خروجیِ Excel', href:'suppliers.html', perm:'page.suppliers', group:'fin' },
   { key:'people',     icon:'👥', title:'مرکز افراد',          desc:'نقش، دسترسی، اتصالِ بله و تفویضِ هر نفر در یک جا',     href:'people.html',      perm:'access.manage',   group:'mgmt' },
   { key:'customers',  icon:'👤', title:'مشتریان', desc:'فهرستِ مشتریان و کارتِ یکپارچه‌یِ هر مشتری', href:'customers.html', perm:'page.customers', group:['sales','fin'] },
   { key:'custAudit',  icon:'🪪', title:'یکپارچگیِ مشتریان', desc:'کارتِ یکپارچه‌یِ مشتری و نام‌هایِ ناهماهنگ در بخش‌ها', href:'customer-audit.html', perm:'access.manage', group:'mgmt' },
