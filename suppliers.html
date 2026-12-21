@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.29-2 (۱۴۰۵-۰۹-۲۹) — فروشگاه/طرف‌حساب جدا، موبایل/ثابت جدا، فیلترِ هر ستون
-     API: /api/suppliers/suppliers/ ، /api/suppliers/import/ ، /api/suppliers/bulk/ -->
+<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.30-1 (۱۴۰۵-۰۹-۳۰) — هر فروشگاه یک رکورد با چند طرف حساب (نام، سمت، موبایل‌ها)؛ ورود از VCF حذف شد
+     API: /api/suppliers/suppliers/ ، /api/suppliers/bulk/ -->
 <html lang="fa" dir="rtl">
 <head>
 <script src="./vendor-xlsx.js" defer></script>
@@ -51,9 +51,10 @@ th{position:sticky;top:0;background:var(--surface);padding:9px 10px;border-left:
 th.s{cursor:pointer}th.s:hover{color:var(--accent)}
 td{padding:8px 10px;border-left:1px solid var(--brand-line);border-bottom:1px solid var(--brand-line)}
 th,td{text-align:center;vertical-align:middle}
-th:nth-child(2),th:nth-child(3),td:nth-child(2),td:nth-child(3){text-align:right}   /* فقط «نام فروشگاه» و «طرف حساب» راست‌چین */
-th:last-child,td:last-child{border-left:0}
-th:not(:nth-child(2)):not(:nth-child(3)) .fl{text-align:center}
+th.r,td.r{text-align:right}   /* فقط «نام فروشگاه» و «طرف حساب» راست‌چین */
+th.nb,td.nb{border-left:0}
+td.sh,td.le{border-bottom:2px solid var(--brand-line)}
+th:not(.r) .fl{text-align:center}
 tr:hover td{background:rgba(127,127,127,.08)}
 .ph{direction:ltr;display:block;text-align:center;font-variant-numeric:tabular-nums}
 .sm{color:var(--muted);font-size:12px;max-width:300px;white-space:pre-wrap;word-break:break-word}
@@ -74,15 +75,13 @@ tr:hover td{background:rgba(127,127,127,.08)}
   <a class="btn" href="index.html">‹ مدار</a>
   <h1>🏬 تأمین‌کنندگان بازار <span id="cnt" style="font-size:13px;color:var(--muted)"></span></h1>
   <span class="sp"></span>
-  <button class="btn" onclick="$('vcf').click()">📥 ورود از VCF</button>
   <button class="btn" onclick="exportX()">📤 خروجی اکسل</button>
   <button class="btn pri" onclick="edit(null)">+ افزودن</button>
-  <input id="vcf" type="file" accept=".vcf,text/vcard" style="display:none" onchange="onVcf(this)">
 </div>
 <div id="ban">⚠️ اتصال به سرور برقرار نشد. <button class="btn" onclick="load()">تلاش دوباره</button></div>
 <div class="bar">
-  <input id="q" type="search" placeholder="🔍 جستجوی کلی در کلِ جدول (فروشگاه، طرف حساب، شماره، کالا، آدرس…)" oninput="q=this.value;render()">
-  <select id="sortSel" onchange="sk=this.value;sd=1;render()">
+  <input id="q" type="search" placeholder="🔍 جستجوی کلی در کلِ جدول (فروشگاه، طرف حساب، شماره، کالا، آدرس…)" oninput="setQ(this.value)">
+  <select id="sortSel" onchange="setSort(this.value)">
     <option value="name">مرتب‌سازی: فروشگاه</option><option value="contact">طرف حساب</option><option value="created">جدیدترین</option>
   </select>
   <button class="btn" onclick="clearF()">✕ پاک‌کردن همهٔ فیلترها</button>
@@ -99,16 +98,18 @@ tr:hover td{background:rgba(127,127,127,.08)}
 <div class="wrap"><table>
   <thead><tr>
     <th><input type="checkbox" id="all" onchange="selAll(this.checked)" style="width:auto"></th>
-    <th class="s" onclick="srt('name')">نام فروشگاه ⇅<input class="fl" data-f="shop" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
-    <th class="s" onclick="srt('contact')">طرف حساب ⇅<input class="fl" data-f="contact" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
+    <th class="s r" onclick="srt('name')">نام فروشگاه ⇅<input class="fl" data-f="shop" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
+    <th class="s r" onclick="srt('contact')">طرف حساب ⇅<input class="fl" data-f="contact" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
+    <th>سمت<input class="fl" data-f="role" placeholder="فیلتر…"></th>
     <th>موبایل<input class="fl" data-f="mobile" placeholder="شماره…"></th>
     <th>تلفن ثابت<input class="fl" data-f="landline" placeholder="شماره…"></th>
     <th>دسته (صنف)<input class="fl" data-f="cat" placeholder="فیلتر…"></th>
     <th>کالاها<input class="fl" data-f="prod" placeholder="مثلاً مقاومت…"></th>
     <th>آدرس<input class="fl" data-f="addr" placeholder="فیلتر…"></th>
     <th>لینک‌ها</th>
-    <th class="s" onclick="srt('created')">ثبت ⇅</th><th></th>
+    <th class="s" onclick="srt('created')">ثبت ⇅</th><th class="nb"></th>
   </tr></thead>
+  </thead>
   </thead>
   <tbody id="tb"></tbody>
 </table></div>
@@ -116,9 +117,10 @@ tr:hover td{background:rgba(127,127,127,.08)}
 <div class="bd" id="mEdit"><div class="md">
   <h2 id="eTitle">تأمین‌کننده</h2>
   <div class="fg"><label>نام فروشگاه / شرکت *</label><input id="fName"></div>
-  <div class="fg"><label>طرف حساب (مثلاً آقای طحانان)</label><input id="fContact"></div>
-  <div class="fg"><label>موبایل‌ها (هر خط یک شماره)</label><textarea id="fMob" rows="2" style="direction:ltr"></textarea></div>
-  <div class="fg"><label>تلفن‌های ثابت (هر خط یک شماره)</label><textarea id="fLand" rows="2" style="direction:ltr"></textarea></div>
+  <div class="fg"><label>طرف حساب‌ها (نام، سمت، موبایل‌ها)</label><div id="fContacts"></div>
+    <button class="btn" type="button" onclick="addContact()">+ افزودن طرف حساب</button>
+    <datalist id="roles"><option>مدیر</option><option>معاون</option><option>فروش</option><option>حسابدار</option><option>انباردار</option><option>پشتیبانی</option></datalist></div>
+  <div class="fg"><label>تلفن‌های ثابتِ فروشگاه (هر خط یک شماره)</label><textarea id="fLand" rows="2" style="direction:ltr"></textarea></div>
   <div class="fg"><label>دسته‌ها / صنف‌هایِ کلی (با ویرگول جدا کنید)</label><input id="fCats"><div id="fCatSug" class="chips" style="margin:6px 0 0"></div></div>
   <div class="fg"><label>کالاها (آنچه ریز کار می‌کند)</label><textarea id="fProd" rows="3"></textarea></div>
   <div class="fg"><label>آدرس</label><textarea id="fAddr" rows="2"></textarea></div>
@@ -126,20 +128,12 @@ tr:hover td{background:rgba(127,127,127,.08)}
   <div class="act"><button class="btn" onclick="closeM('mEdit')">انصراف</button><button class="btn pri" onclick="save()">ذخیره</button></div>
 </div></div>
 
-<div class="bd" id="mImp"><div class="md wide">
-  <h2>📥 پیش‌نمایشِ ورود از VCF — <span id="iSum"></span></h2>
-  <div class="act" style="justify-content:flex-start;margin:0 0 10px">
-    <button class="btn" onclick="impSel('new')">فقط جدیدها</button><button class="btn" onclick="impSel('all')">همه</button><button class="btn" onclick="impSel('none')">هیچ‌کدام</button>
-  </div>
-  <div class="wrap" style="max-height:55vh"><table><thead><tr><th></th><th>نام فروشگاه (قابلِ ویرایش)</th><th>طرف حساب (قابلِ ویرایش)</th><th>موبایل</th><th>ثابت</th><th>دسته‌هایِ پیشنهادی</th><th>وضعیت</th></tr></thead><tbody id="iTb"></tbody></table></div>
-  <div class="act"><button class="btn" onclick="closeM('mImp')">انصراف</button><button class="btn pri" onclick="doImport()">ورودِ انتخاب‌شده‌ها</button></div>
-</div></div>
 <div id="toast"></div>
 
 <script>
 const API='https://api.smartchipelec.com/api/suppliers/';
 const $=id=>document.getElementById(id);
-let S=[], sel=new Set(), q='', cf='', sk='name', sd=1, editId=null, IMP=[];
+let S=[], sel=new Set(), q='', cf='', sk='name', sd=1, editId=null;
 const D1='۰۱۲۳۴۵۶۷۸۹', D2='٠١٢٣٤٥٦٧٨٩';
 const fa2en=s=>String(s??'').replace(/[۰-۹]/g,d=>D1.indexOf(d)).replace(/[٠-٩]/g,d=>D2.indexOf(d));
 const nf=s=>fa2en(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
@@ -152,95 +146,45 @@ async function api(method,path,body){
   if(!r.ok){let m='خطا '+r.status;try{const j=await r.json();m=JSON.stringify(j)}catch(e){}throw new Error(m)}
   return r.status===204?null:r.json();
 }
-/*PARSE_START*/
 function normPhone(p){let d=fa2en(p).replace(/[^\d+]/g,'');if(d.startsWith('+98'))d='0'+d.slice(3);else if(d.startsWith('0098'))d='0'+d.slice(4);else if(/^98\d{10}$/.test(d))d='0'+d.slice(2);return d.replace(/\D/g,'')}
 const isMob=p=>/^09\d{9}$/.test(p);
-const HON=/(^|\s)(آقای|اقای|آقا|خانم|دکتر|مهندس|حاج ?آقا|حاجی|جناب|استاد|سرکار)(?=\s|$)/;
-function splitName(fn,org){
-  org=(org||'').trim();fn=(fn||'').trim();
-  if(org) return {name:org,contact:fn===org?'':fn};
-  let m=fn.match(/\(\s*ملقب به\s*([^)]*)\)/);
-  if(m) return {name:fn.replace(m[0],'').replace(/\s+/g,' ').trim(),contact:m[1].trim()};
-  m=HON.exec(fn);
-  if(m&&m.index>0){const i=m.index+m[1].length,shop=fn.slice(0,i).replace(/[\s\-–،]+$/,'').trim();if(shop) return {name:shop,contact:fn.slice(i).trim()}}
-  return {name:fn,contact:''};
-}
-const RULES=[
- ['رله',/relay|رله/i],
- ['مقاومت / خازن / دیود',/\b(res|cap|diode|ntc|pol)\b|مقاوم|خازن|دیود/i],
- ['LED و نمایشگر',/\bled\b|\blcd\b|segment|سگمنت|نمایشگر/i],
- ['کانکتور و اتصالات',/\bcon\b|connector|کانکتور|سوکت|socket|terminal|ترمینال|header|هوزینگ|jumper|سیم|کابل|جا ?فیوز|جا ?باتری|\bidc\b|اتصالات/i],
- ['IC و نیمه‌هادی',/\bic\b|transistor|ترانزیستور|mosfet|ماسفت|igbt|optocoupler|رگولاتور/i],
- ['فیوز و حرارتی',/fuse|فیوز|ترموسوییچ|ترموفیوز|thermo/i],
- ['ابزار و مواد مصرفی',/ابزار|tools?\b|قلع|خمیر|چسب|شمش|روغن|solder/i],
- ['برد مدار چاپی',/\bpcb\b|مدار چاپی|پلی ?کربنات/i],
- ['منبع تغذیه و ماژول',/منبع تغذیه|power|module|ماژول/i],
- ['ریموت',/remote|ریموت/i],
- ['سلف',/\bind\b|سلف|inductor/i],
- ['فن',/\bfan\b|(^|\s)فن(\s|$)/i],
- ['همه‌کاره',/all ?place|همه چیز/i]
-];
-const suggest=t=>RULES.filter(r=>r[1].test(t)).map(r=>r[0]);
-function parseVcf(txt){
-  const unesc=s=>s.replace(/\\n/gi,'\n').replace(/\\([,;:\\])/g,'$1').trim();
-  txt=txt.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'');
-  const out=[];
-  (txt.match(/BEGIN:VCARD[\s\S]*?END:VCARD/gi)||[]).forEach(card=>{
-    const f={},lab={};
-    card.split('\n').forEach(l=>{
-      const i=l.indexOf(':'); if(i<1) return;
-      const head=l.slice(0,i).split(';')[0].toUpperCase(), val=l.slice(i+1);
-      const g=head.includes('.')?head.split('.')[0]:'', k=head.split('.').pop();
-      (f[k]=f[k]||[]).push({v:val,g}); if(k==='X-ABLABEL') lab[g]=val;
-    });
-    const first=k=>f[k]&&f[k][0]?unesc(f[k][0].v):'';
-    let name=first('FN'); if(!name) name=(first('N').split(';').filter(Boolean).reverse().join(' ')).trim();
-    if(!name) return;
-    const org=first('ORG').split(';').filter(Boolean).join(' - ');
-    const phones=[...new Set((f.TEL||[]).map(t=>normPhone(t.v)).filter(p=>p.length>=5))];
-    const sp=splitName(name,org);
-    const address=(f.ADR||[]).map(a=>{
-      const p=a.v.split(';').map(unesc), txt=[p[2],p[3],p[4]].filter(Boolean).join('، ');
-      const lb=lab[a.g]; return txt?((lb&&!/^_\$/.test(lb)?lb+': ':'')+txt):'';
-    }).filter(Boolean).join('\n');
-    const links=[...new Set((f.URL||[]).map(u=>unesc(u.v)).filter(u=>/^(https?:|www\.|t\.me)/i.test(u)))];
-    const products=first('NOTE');
-    out.push({name:sp.name,contact:sp.contact,mobiles:phones.filter(isMob),landlines:phones.filter(p=>!isMob(p)),address,links,products,categories:suggest(products+' '+name+' '+org)});
-  });
-  return out;
-}
-/*PARSE_END*/
 async function load(){
   try{S=await api('GET','suppliers/');$('ban').style.display='none'}catch(e){$('ban').style.display='block'}
   render();
 }
-const F={shop:'',contact:'',mobile:'',landline:'',cat:'',prod:'',addr:''};
+const F={shop:'',contact:'',role:'',mobile:'',landline:'',cat:'',prod:'',addr:''};
 const SYN=[['مقاومت','res','resistor'],['خازن','cap','capacitor'],['دیود','diode'],['رله','relay'],['کانکتور','con','connector'],['سلف','ind','inductor'],['ترانزیستور','transistor'],['فیوز','fuse'],['ریموت','remote'],['ماسفت','mosfet'],['رگولاتور','regulator','reg'],['سگمنت','segment'],['نمایشگر','lcd','display'],['قلع','solder'],['برد مدار چاپی','pcb']];
 function variants(t){const g=SYN.find(a=>a.some(x=>nf(x)===t));return g?g.map(nf):[t]}
 function hit(hay,tok){return variants(tok).some(v=>/^[a-z]{1,3}$/.test(v)?new RegExp('(^|[^a-z])'+v+'([^a-z]|$)').test(hay):hay.includes(v))}
 function match(hay,term){const t=nf(term).split(' ').filter(Boolean);return t.every(x=>hit(hay,x))}
 const NUMQ=/^[\d\s+\-۰-۹٠-٩]+$/;
 function phoneHit(list,term){if(!NUMQ.test(term))return false;const d=normPhone(term);return !d||(list||[]).some(p=>normPhone(p).includes(d))}
+function setQ(v){q=v;render()}
+function setCf(v){cf=v;render()}
+function setSort(v){sk=v;sd=1;render()}
 function clearF(){q='';cf='';Object.keys(F).forEach(k=>F[k]='');$('q').value='';document.querySelectorAll('.fl').forEach(i=>i.value='');render()}
+const cts=s=>s.contacts||[];
+const allMob=s=>cts(s).flatMap(c=>c.mobiles||[]);
 function view(){
   let r=S.filter(s=>{
     const cats=s.categories||[];
     if(cf==='__none'&&cats.length) return false;
     if(cf&&cf!=='__none'&&!cats.includes(cf)) return false;
     if(F.shop&&!match(nf(s.name),F.shop)) return false;
-    if(F.contact&&!match(nf(s.contact),F.contact)) return false;
-    if(F.mobile&&!phoneHit(s.mobiles,F.mobile)) return false;
+    if(F.contact&&!cts(s).some(c=>match(nf(c.name),F.contact))) return false;
+    if(F.role&&!cts(s).some(c=>match(nf(c.role),F.role))) return false;
+    if(F.mobile&&!phoneHit(allMob(s),F.mobile)) return false;
     if(F.landline&&!phoneHit(s.landlines,F.landline)) return false;
     if(F.cat&&!match(nf(cats.join(' ')),F.cat)) return false;
     if(F.prod&&!match(nf(s.products),F.prod)) return false;
     if(F.addr&&!match(nf(s.address),F.addr)) return false;
     if(q){
-      const hay=nf([s.name,s.contact,s.address,s.products,cats.join(' '),(s.links||[]).join(' ')].join(' '));
-      if(!match(hay,q)&&!phoneHit([].concat(s.mobiles||[],s.landlines||[]),q)) return false;
+      const hay=nf([s.name,cts(s).map(c=>c.name+' '+c.role).join(' '),s.address,s.products,cats.join(' '),(s.links||[]).join(' ')].join(' '));
+      if(!match(hay,q)&&!phoneHit([].concat(allMob(s),s.landlines||[]),q)) return false;
     }
     return true;
   });
-  const key=s=>sk==='created'?s.created_at:nf(s[sk]||'');
+  const key=s=>sk==='created'?s.created_at:nf(sk==='contact'?((cts(s)[0]||{}).name||''):(s[sk]||''));
   r.sort((a,b)=>sk==='created'?((key(a)<key(b)?-1:key(a)>key(b)?1:0)*sd):key(a).localeCompare(key(b),'fa')*sd);
   if(sk==='created') r.reverse();
   return r;
@@ -250,21 +194,26 @@ function render(){
   const r=view(), cats={};
   S.forEach(s=>(s.categories||[]).forEach(c=>cats[c]=(cats[c]||0)+1));
   const none=S.filter(s=>!(s.categories||[]).length).length;
-  $('chips').innerHTML='<span class="chip '+(cf===''?'on':'')+'" onclick="cf=\'\';render()">همه ('+S.length+')</span>'
+  $('chips').innerHTML='<span class="chip '+(cf===''?'on':'')+'" onclick="setCf(\'\')">همه ('+S.length+')</span>'
    +Object.keys(cats).sort((a,b)=>cats[b]-cats[a]).map(c=>'<span class="chip '+(cf===c?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+' ('+cats[c]+')</span>').join('')
-   +(none?'<span class="chip '+(cf==='__none'?'on':'')+'" onclick="cf=\'__none\';render()">بدون دسته ('+none+')</span>':'');
-  document.querySelectorAll('#chips [data-c]').forEach(e=>e.onclick=()=>{cf=e.dataset.c;render()});
+   +(none?'<span class="chip '+(cf==='__none'?'on':'')+'" onclick="setCf(\'__none\')">بدون دسته ('+none+')</span>':'');
+  document.querySelectorAll('#chips [data-c]').forEach(e=>e.onclick=()=>setCf(e.dataset.c));
   $('cnt').textContent='('+r.length+' از '+S.length+')';
-  $('tb').innerHTML=r.length?r.map(s=>'<tr>'
-   +'<td><input type="checkbox" style="width:auto" data-id="'+s.id+'" '+(sel.has(s.id)?'checked':'')+'></td>'
-   +'<td><b>'+esc(s.name)+'</b></td><td>'+esc(s.contact)+'</td>'
-   +'<td>'+(s.mobiles||[]).map(phLink).join('')+'</td><td>'+(s.landlines||[]).map(phLink).join('')+'</td>'
-   +'<td>'+(s.categories||[]).map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
-   +'<td class="sm">'+esc(s.products)+'</td><td class="sm">'+esc(s.address)+'</td>'
-   +'<td>'+(s.links||[]).map(u=>'<a class="ph" target="_blank" rel="noopener" href="'+esc(/^https?:/i.test(u)?u:'https://'+u)+'">🔗 '+esc(u.replace(/^https?:\/\//i,'').slice(0,28))+'</a>').join('')+'</td>'
-   +'<td class="sm">'+shDate(s.created_at)+'</td>'
-   +'<td style="white-space:nowrap"><button class="btn" data-e="'+s.id+'">ویرایش</button> <button class="btn dng" data-d="'+s.id+'">حذف</button></td></tr>').join('')
-   :'<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «ورود از VCF» یا «+ افزودن»')+'</td></tr>';
+  $('tb').innerHTML=r.length?r.map(s=>{
+    const cs=cts(s).length?cts(s):[{name:'',role:'',mobiles:[]}], n=cs.length;
+    const sh=(cls,html)=>'<td class="sh '+cls+'" rowspan="'+n+'">'+html+'</td>';
+    const ct=(c,last)=>'<td class="r'+(last?' le':'')+'">'+esc(c.name)+'</td><td'+(last?' class="le"':'')+'>'+esc(c.role)+'</td><td'+(last?' class="le"':'')+'>'+(c.mobiles||[]).map(phLink).join('')+'</td>';
+    return cs.map((c,i)=>'<tr>'+(i===0
+      ? sh('','<input type="checkbox" style="width:auto" data-id="'+s.id+'" '+(sel.has(s.id)?'checked':'')+'>')+sh('r','<b>'+esc(s.name)+'</b>')+ct(c,n===1)
+        +sh('',(s.landlines||[]).map(phLink).join(''))
+        +sh('',(s.categories||[]).map(x=>'<span class="tag">'+esc(x)+'</span>').join(''))
+        +sh('sm',esc(s.products))+sh('sm',esc(s.address))
+        +sh('',(s.links||[]).map(u=>'<a class="ph" target="_blank" rel="noopener" href="'+esc(/^https?:/i.test(u)?u:'https://'+u)+'">🔗 '+esc(u.replace(/^https?:\/\//i,'').slice(0,28))+'</a>').join(''))
+        +sh('sm',shDate(s.created_at))
+        +sh('nb','<span style="white-space:nowrap"><button class="btn" data-e="'+s.id+'">ویرایش</button> <button class="btn dng" data-d="'+s.id+'">حذف</button></span>')
+      : ct(c,i===n-1))+'</tr>').join('');
+  }).join('')
+   :'<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «+ افزودن»')+'</td></tr>';
   $('tb').querySelectorAll('[data-id]').forEach(e=>e.onchange=()=>{const id=+e.dataset.id;e.checked?sel.add(id):sel.delete(id);bar()});
   $('tb').querySelectorAll('[data-e]').forEach(e=>e.onclick=()=>edit(+e.dataset.e));
   $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>del(+e.dataset.d));
@@ -273,10 +222,17 @@ function render(){
 function bar(){$('bulk').style.display=sel.size?'flex':'none';$('bn').textContent=sel.size+' مورد انتخاب شد'}
 function selAll(on){view().forEach(s=>on?sel.add(s.id):sel.delete(s.id));render()}
 function srt(k){if(sk===k)sd=-sd;else{sk=k;sd=1}$('sortSel').value=k;render()}
+function contactBlock(c){
+  return '<div class="cb" style="border:1px solid var(--border);border-radius:9px;padding:8px;margin-bottom:8px">'
+   +'<div style="display:flex;gap:6px"><input class="cn" placeholder="نام طرف حساب (مثلاً آقای طحانان)" value="'+esc(c.name||'')+'"><input class="cr" list="roles" placeholder="سمت" value="'+esc(c.role||'')+'" style="max-width:130px"><button class="btn dng" type="button" onclick="this.closest(\'.cb\').remove()">✕</button></div>'
+   +'<textarea class="cm" rows="2" placeholder="موبایل‌ها (هر خط یکی)" style="direction:ltr;margin-top:6px">'+esc((c.mobiles||[]).join('\n'))+'</textarea></div>';
+}
+function addContact(c){$('fContacts').insertAdjacentHTML('beforeend',contactBlock(c||{}))}
 function edit(id){
   editId=id;const s=id?S.find(x=>x.id===id):{};
   $('eTitle').textContent=id?'ویرایش تأمین‌کننده':'افزودن تأمین‌کنندهٔ جدید';
-  $('fName').value=s.name||'';$('fContact').value=s.contact||'';$('fMob').value=(s.mobiles||[]).join('\n');$('fLand').value=(s.landlines||[]).join('\n');
+  $('fName').value=s.name||'';$('fLand').value=(s.landlines||[]).join('\n');
+  $('fContacts').innerHTML='';(cts(s).length?cts(s):[{}]).forEach(addContact);
   $('fCats').value=(s.categories||[]).join('، ');$('fProd').value=s.products||'';$('fAddr').value=s.address||'';$('fLinks').value=(s.links||[]).join('\n');
   document.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
   const all=[...new Set(S.flatMap(x=>x.categories||[]))].sort();
@@ -286,20 +242,25 @@ function edit(id){
 }
 const splitList=v=>[...new Set(String(v).split(/[\n,،;]+/).map(x=>x.trim()).filter(Boolean))];
 async function save(){
-  const name=$('fName').value.trim(), contact=$('fContact').value.trim();
+  const name=$('fName').value.trim();
   if(!name){$('fName').classList.add('err');$('fName').focus();toast('⚠️ نامِ فروشگاه را وارد کنید');return}
-  const all=[...new Set(splitList($('fMob').value+'\n'+$('fLand').value).map(normPhone).filter(Boolean))];
-  const mobiles=all.filter(isMob), landlines=all.filter(p=>!isMob(p));   // اگر شماره را در کادرِ اشتباه نوشتید، خودکار درست می‌شود
-  const clash=S.find(s=>s.id!==editId&&([].concat(s.mobiles||[],s.landlines||[]).some(p=>all.includes(normPhone(p)))||(nf(s.name)===nf(name)&&nf(s.contact)===nf(contact))));
-  if(clash&&!confirm('«'+clash.name+(clash.contact?' — '+clash.contact:'')+'» با همین نام/شماره قبلاً ثبت شده. باز هم ذخیره شود؟')) return;
-  const body={name,contact,mobiles,landlines,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
+  const lands=new Set(splitList($('fLand').value).map(normPhone).filter(Boolean)), contacts=[];
+  document.querySelectorAll('#fContacts .cb').forEach(b=>{
+    const cname=b.querySelector('.cn').value.trim(), role=b.querySelector('.cr').value.trim(), mob=[];
+    splitList(b.querySelector('.cm').value).map(normPhone).filter(Boolean).forEach(p=>isMob(p)?mob.push(p):lands.add(p));   // شمارهٔ غیرموبایل خودکار به «تلفن ثابتِ فروشگاه» می‌رود
+    if(cname||role||mob.length) contacts.push({name:cname,role,mobiles:[...new Set(mob)]});
+  });
+  const landlines=[...lands], all=[].concat(landlines,...contacts.map(c=>c.mobiles));
+  const clash=S.find(s=>s.id!==editId&&(nf(s.name)===nf(name)||[].concat(s.landlines||[],allMob(s)).some(p=>all.includes(normPhone(p)))));
+  if(clash&&!confirm('«'+clash.name+'» با همین نامِ فروشگاه یا شماره قبلاً ثبت شده. بهتر است همان را ویرایش کنید و طرف حسابِ جدید اضافه کنید. باز هم ذخیره شود؟')) return;
+  const body={name,contacts,landlines,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
   try{
     if(editId) await api('PATCH','suppliers/'+editId+'/',body); else await api('POST','suppliers/',body);
     closeM('mEdit');toast('✅ ذخیره شد');await load();
   }catch(e){toast('❌ '+e.message)}
 }
 async function del(id){
-  const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+(s.contact?' — '+s.contact:'')+'» حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
+  const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+'» با همهٔ طرف حساب‌هایش حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
   try{await api('DELETE','suppliers/'+id+'/');sel.delete(id);toast('🗑 حذف شد');await load()}catch(e){toast('❌ '+e.message)}
 }
 async function bulk(action){
@@ -310,47 +271,15 @@ async function bulk(action){
   if(action==='delete'&&!confirm(ids.length+' تأمین‌کننده حذف شوند؟ این کار برگشت‌پذیر نیست.')) return;
   try{const r=await api('POST','bulk/',{ids,action,category:cat});sel.clear();toast('✅ '+r.affected+' مورد انجام شد');await load()}catch(e){toast('❌ '+e.message)}
 }
-function onVcf(inp){
-  const f=inp.files[0]; if(!f) return; inp.value='';
-  const rd=new FileReader();
-  rd.onload=()=>{
-    IMP=parseVcf(String(rd.result));
-    if(!IMP.length){toast('⚠️ هیچ مخاطبی در فایل پیدا نشد');return}
-    const pairs=new Set(S.map(s=>nf(s.name)+'|'+nf(s.contact))), phs=new Set(S.flatMap(s=>[].concat(s.mobiles||[],s.landlines||[]).map(normPhone)));
-    IMP.forEach(x=>{
-      const ps=[].concat(x.mobiles,x.landlines), k=nf(x.name)+'|'+nf(x.contact);
-      x.dup=pairs.has(k)||ps.some(p=>phs.has(p));
-      pairs.add(k);ps.forEach(p=>phs.add(p));x.on=!x.dup;
-    });
-    renderImp();$('mImp').classList.add('on');
-  };
-  rd.readAsText(f,'utf-8');
-}
-function renderImp(){
-  $('iSum').textContent=IMP.length+' مخاطب — '+IMP.filter(x=>!x.dup).length+' جدید، '+IMP.filter(x=>x.dup).length+' تکراری';
-  $('iTb').innerHTML=IMP.map((x,i)=>'<tr><td><input type="checkbox" style="width:auto" data-i="'+i+'" '+(x.on?'checked':'')+'></td>'
-   +'<td><input data-n="'+i+'" value="'+esc(x.name)+'"></td><td><input data-c="'+i+'" value="'+esc(x.contact)+'"></td>'
-   +'<td>'+x.mobiles.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td><td>'+x.landlines.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td>'
-   +'<td>'+x.categories.map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
-   +'<td class="'+(x.dup?'dup':'new')+'">'+(x.dup?'تکراری':'جدید')+'</td></tr>').join('');
-  $('iTb').querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{IMP[+e.dataset.i].on=e.checked});
-  $('iTb').querySelectorAll('[data-n]').forEach(e=>e.oninput=()=>{IMP[+e.dataset.n].name=e.value});
-  $('iTb').querySelectorAll('[data-c]').forEach(e=>e.oninput=()=>{IMP[+e.dataset.c].contact=e.value});
-}
-function impSel(m){IMP.forEach(x=>x.on=m==='all'?true:m==='none'?false:!x.dup);renderImp()}
-async function doImport(){
-  const items=IMP.filter(x=>x.on&&x.name.trim()).map(x=>Object.assign({},x,{force:!!x.dup}));
-  if(!items.length){toast('⚠️ هیچ موردی انتخاب نشده');return}
-  try{const r=await api('POST','import/',{items});closeM('mImp');toast('✅ '+r.created+' تأمین‌کننده اضافه شد'+(r.skipped?' ('+r.skipped+' تکراری رد شد)':''));await load()}
-  catch(e){toast('❌ '+e.message)}
-}
 function exportX(){
-  const rows=[['نام فروشگاه','طرف حساب','موبایل‌ها','تلفن‌های ثابت','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']]
-   .concat(view().map(s=>[s.name,s.contact,(s.mobiles||[]).join(' ، '),(s.landlines||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
+  const rows=[['نام فروشگاه','طرف حساب','سمت','موبایل‌ها','تلفن‌های ثابت','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']];
+  view().forEach(s=>{
+    (cts(s).length?cts(s):[{name:'',role:'',mobiles:[]}]).forEach(c=>rows.push([s.name,c.name,c.role,(c.mobiles||[]).join(' ، '),(s.landlines||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
+  });
   const fn='تامین-کنندگان-بازار-'+shDate(new Date().toISOString());
   if(window.XLSX){
     const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
-    ws['!cols']=[28,22,26,26,30,44,40,36,12].map(w=>({wch:w}));
+    ws['!cols']=[28,22,12,26,26,30,44,40,36,12].map(w=>({wch:w}));
     XLSX.utils.book_append_sheet(wb,ws,'تأمین‌کنندگان');wb.Workbook={Views:[{RTL:true}]};
     XLSX.writeFile(wb,fn+'.xlsx');
   }else{
