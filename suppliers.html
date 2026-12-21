@@ -241,7 +241,7 @@ function view(){
     return true;
   });
   const key=s=>sk==='created'?s.created_at:nf(s[sk]||'');
-  r.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*sd});
+  r.sort((a,b)=>sk==='created'?((key(a)<key(b)?-1:key(a)>key(b)?1:0)*sd):key(a).localeCompare(key(b),'fa')*sd);
   if(sk==='created') r.reverse();
   return r;
 }
@@ -339,7 +339,7 @@ function renderImp(){
 }
 function impSel(m){IMP.forEach(x=>x.on=m==='all'?true:m==='none'?false:!x.dup);renderImp()}
 async function doImport(){
-  const items=IMP.filter(x=>x.on&&x.name.trim());
+  const items=IMP.filter(x=>x.on&&x.name.trim()).map(x=>Object.assign({},x,{force:!!x.dup}));
   if(!items.length){toast('⚠️ هیچ موردی انتخاب نشده');return}
   try{const r=await api('POST','import/',{items});closeM('mImp');toast('✅ '+r.created+' تأمین‌کننده اضافه شد'+(r.skipped?' ('+r.skipped+' تکراری رد شد)':''));await load()}
   catch(e){toast('❌ '+e.message)}
