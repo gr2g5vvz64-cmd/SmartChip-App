@@ -611,9 +611,9 @@ if(isMobileDevice()){
 
 // نقش هر کاربر تعیین می‌کند کدام کاشی‌ها را ببیند — این نگاشت اولیه را می‌توان بعداً دقیق‌تر کرد
 const ROLE_TILES = {
-  admin:   ['attendance','org','erp','crm','priceList','weights','fxLedger','reminders','announce','people','custAudit','customers','guide'],
+  admin:   ['attendance','org','erp','suppliers','crm','priceList','weights','fxLedger','reminders','announce','people','custAudit','customers','guide'],
   sales:   ['attendance','org','crm','priceList','customers','guide'],
-  ops:     ['attendance','org','erp','guide'],
+  ops:     ['attendance','org','erp','suppliers','guide'],
   finance: ['attendance','org','erp','customers','guide'],
 };
 const ROLE_GROUP = {
@@ -712,6 +712,7 @@ const TILE_ICON = {
   priceList:'M3 12V4h8l10 10-8 8z M7.5 8.5h.01',
   fxLedger:'M4 8h14l-3-3 M20 16H6l3 3',
   erp:'M3 21V11l6 3.5V11l6 3.5V5h4v16z',
+  suppliers:'M3 9l2-5h14l2 5z M3 9v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9 M5 13v7h14v-7 M10 20v-4h4v4',
   access:'M14 10a4 4 0 1 1-1 2.6L4 21v-3h3v-3h3l2.5-2.5',
   staffAdmin:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20a6 6 0 0 1 12 0 M17 11a3 3 0 1 0 0-5 M21 20a5 5 0 0 0-4-5',
   people:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20a6 6 0 0 1 12 0 M17 11a3 3 0 1 0 0-5 M21 20a5 5 0 0 0-4-5',
