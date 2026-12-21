@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.29-1 (۱۴۰۵-۰۹-۲۹)
+<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.29-2 (۱۴۰۵-۰۹-۲۹) — فروشگاه/طرف‌حساب جدا، موبایل/ثابت جدا، فیلترِ هر ستون
      API: /api/suppliers/suppliers/ ، /api/suppliers/import/ ، /api/suppliers/bulk/ -->
 <html lang="fa" dir="rtl">
 <head>
@@ -47,7 +47,8 @@ input.err,textarea.err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,
 .wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:auto;max-height:calc(100vh - 250px)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{position:sticky;top:0;background:var(--surface);text-align:right;padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;z-index:1}
-th.s{cursor:pointer}th.s:hover{color:var(--accent)}
+.fl{display:block;margin-top:4px;font-size:11px;padding:3px 6px;font-weight:400;min-width:80px}
+th{vertical-align:top}th.s{cursor:pointer}th.s:hover{color:var(--accent)}
 td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
 tr:hover td{background:rgba(127,127,127,.08)}
 .ph{direction:ltr;display:block;text-align:right;font-variant-numeric:tabular-nums}
@@ -76,11 +77,11 @@ tr:hover td{background:rgba(127,127,127,.08)}
 </div>
 <div id="ban">⚠️ اتصال به سرور برقرار نشد. <button class="btn" onclick="load()">تلاش دوباره</button></div>
 <div class="bar">
-  <input id="q" type="search" placeholder="🔍 جستجو در همهٔ ستون‌ها (نام، شماره، کالا، آدرس…)" oninput="q=this.value;render()">
+  <input id="q" type="search" placeholder="🔍 جستجوی کلی در کلِ جدول (فروشگاه، طرف حساب، شماره، کالا، آدرس…)" oninput="q=this.value;render()">
   <select id="sortSel" onchange="sk=this.value;sd=1;render()">
-    <option value="name">مرتب‌سازی: نام</option><option value="company">شرکت</option><option value="created">جدیدترین</option>
+    <option value="name">مرتب‌سازی: فروشگاه</option><option value="contact">طرف حساب</option><option value="created">جدیدترین</option>
   </select>
-  <button class="btn" onclick="q='';cf='';$('q').value='';render()">✕ پاک‌کردن فیلتر</button>
+  <button class="btn" onclick="clearF()">✕ پاک‌کردن همهٔ فیلترها</button>
 </div>
 <div class="chips" id="chips"></div>
 <div id="bulk">
@@ -94,20 +95,28 @@ tr:hover td{background:rgba(127,127,127,.08)}
 <div class="wrap"><table>
   <thead><tr>
     <th><input type="checkbox" id="all" onchange="selAll(this.checked)" style="width:auto"></th>
-    <th class="s" onclick="srt('name')">نام ⇅</th><th class="s" onclick="srt('company')">شرکت ⇅</th>
-    <th>شماره‌ها</th><th>دسته‌ها</th><th>کالاها / توضیح</th><th>آدرس</th><th>لینک‌ها</th>
+    <th class="s" onclick="srt('name')">نام فروشگاه ⇅<input class="fl" data-f="shop" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
+    <th class="s" onclick="srt('contact')">طرف حساب ⇅<input class="fl" data-f="contact" placeholder="فیلتر…" onclick="event.stopPropagation()"></th>
+    <th>موبایل<input class="fl" data-f="mobile" placeholder="شماره…"></th>
+    <th>تلفن ثابت<input class="fl" data-f="landline" placeholder="شماره…"></th>
+    <th>دسته (صنف)<input class="fl" data-f="cat" placeholder="فیلتر…"></th>
+    <th>کالاها<input class="fl" data-f="prod" placeholder="مثلاً مقاومت…"></th>
+    <th>آدرس<input class="fl" data-f="addr" placeholder="فیلتر…"></th>
+    <th>لینک‌ها</th>
     <th class="s" onclick="srt('created')">ثبت ⇅</th><th></th>
   </tr></thead>
+  </thead>
   <tbody id="tb"></tbody>
 </table></div>
 
 <div class="bd" id="mEdit"><div class="md">
   <h2 id="eTitle">تأمین‌کننده</h2>
-  <div class="fg"><label>نام *</label><input id="fName"></div>
-  <div class="fg"><label>شرکت / فروشگاه</label><input id="fComp"></div>
-  <div class="fg"><label>شماره‌ها (هر خط یک شماره)</label><textarea id="fPh" rows="3" style="direction:ltr"></textarea></div>
-  <div class="fg"><label>دسته‌ها (با ویرگول جدا کنید)</label><input id="fCats"><div id="fCatSug" class="chips" style="margin:6px 0 0"></div></div>
-  <div class="fg"><label>کالاها / توضیح</label><textarea id="fProd" rows="3"></textarea></div>
+  <div class="fg"><label>نام فروشگاه / شرکت *</label><input id="fName"></div>
+  <div class="fg"><label>طرف حساب (مثلاً آقای طحانان)</label><input id="fContact"></div>
+  <div class="fg"><label>موبایل‌ها (هر خط یک شماره)</label><textarea id="fMob" rows="2" style="direction:ltr"></textarea></div>
+  <div class="fg"><label>تلفن‌های ثابت (هر خط یک شماره)</label><textarea id="fLand" rows="2" style="direction:ltr"></textarea></div>
+  <div class="fg"><label>دسته‌ها / صنف‌هایِ کلی (با ویرگول جدا کنید)</label><input id="fCats"><div id="fCatSug" class="chips" style="margin:6px 0 0"></div></div>
+  <div class="fg"><label>کالاها (آنچه ریز کار می‌کند)</label><textarea id="fProd" rows="3"></textarea></div>
   <div class="fg"><label>آدرس</label><textarea id="fAddr" rows="2"></textarea></div>
   <div class="fg"><label>لینک‌ها (هر خط یکی)</label><textarea id="fLinks" rows="2" style="direction:ltr"></textarea></div>
   <div class="act"><button class="btn" onclick="closeM('mEdit')">انصراف</button><button class="btn pri" onclick="save()">ذخیره</button></div>
@@ -118,7 +127,7 @@ tr:hover td{background:rgba(127,127,127,.08)}
   <div class="act" style="justify-content:flex-start;margin:0 0 10px">
     <button class="btn" onclick="impSel('new')">فقط جدیدها</button><button class="btn" onclick="impSel('all')">همه</button><button class="btn" onclick="impSel('none')">هیچ‌کدام</button>
   </div>
-  <div class="wrap" style="max-height:55vh"><table><thead><tr><th></th><th>نام</th><th>شماره‌ها</th><th>دسته‌هایِ پیشنهادی</th><th>وضعیت</th></tr></thead><tbody id="iTb"></tbody></table></div>
+  <div class="wrap" style="max-height:55vh"><table><thead><tr><th></th><th>نام فروشگاه (قابلِ ویرایش)</th><th>طرف حساب (قابلِ ویرایش)</th><th>موبایل</th><th>ثابت</th><th>دسته‌هایِ پیشنهادی</th><th>وضعیت</th></tr></thead><tbody id="iTb"></tbody></table></div>
   <div class="act"><button class="btn" onclick="closeM('mImp')">انصراف</button><button class="btn pri" onclick="doImport()">ورودِ انتخاب‌شده‌ها</button></div>
 </div></div>
 <div id="toast"></div>
@@ -141,6 +150,17 @@ async function api(method,path,body){
 }
 /*PARSE_START*/
 function normPhone(p){let d=fa2en(p).replace(/[^\d+]/g,'');if(d.startsWith('+98'))d='0'+d.slice(3);else if(d.startsWith('0098'))d='0'+d.slice(4);else if(/^98\d{10}$/.test(d))d='0'+d.slice(2);return d.replace(/\D/g,'')}
+const isMob=p=>/^09\d{9}$/.test(p);
+const HON=/(^|\s)(آقای|اقای|آقا|خانم|دکتر|مهندس|حاج ?آقا|حاجی|جناب|استاد|سرکار)(?=\s|$)/;
+function splitName(fn,org){
+  org=(org||'').trim();fn=(fn||'').trim();
+  if(org) return {name:org,contact:fn===org?'':fn};
+  let m=fn.match(/\(\s*ملقب به\s*([^)]*)\)/);
+  if(m) return {name:fn.replace(m[0],'').replace(/\s+/g,' ').trim(),contact:m[1].trim()};
+  m=HON.exec(fn);
+  if(m&&m.index>0){const i=m.index+m[1].length,shop=fn.slice(0,i).replace(/[\s\-–،]+$/,'').trim();if(shop) return {name:shop,contact:fn.slice(i).trim()}}
+  return {name:fn,contact:''};
+}
 const RULES=[
  ['رله',/relay|رله/i],
  ['مقاومت / خازن / دیود',/\b(res|cap|diode|ntc|pol)\b|مقاوم|خازن|دیود/i],
@@ -172,15 +192,16 @@ function parseVcf(txt){
     const first=k=>f[k]&&f[k][0]?unesc(f[k][0].v):'';
     let name=first('FN'); if(!name) name=(first('N').split(';').filter(Boolean).reverse().join(' ')).trim();
     if(!name) return;
-    const company=first('ORG').split(';').filter(Boolean).join(' - ');
+    const org=first('ORG').split(';').filter(Boolean).join(' - ');
     const phones=[...new Set((f.TEL||[]).map(t=>normPhone(t.v)).filter(p=>p.length>=5))];
+    const sp=splitName(name,org);
     const address=(f.ADR||[]).map(a=>{
       const p=a.v.split(';').map(unesc), txt=[p[2],p[3],p[4]].filter(Boolean).join('، ');
       const lb=lab[a.g]; return txt?((lb&&!/^_\$/.test(lb)?lb+': ':'')+txt):'';
     }).filter(Boolean).join('\n');
     const links=[...new Set((f.URL||[]).map(u=>unesc(u.v)).filter(u=>/^(https?:|www\.|t\.me)/i.test(u)))];
     const products=first('NOTE');
-    out.push({name,company,phones,address,links,products,categories:suggest(products+' '+name+' '+company)});
+    out.push({name:sp.name,contact:sp.contact,mobiles:phones.filter(isMob),landlines:phones.filter(p=>!isMob(p)),address,links,products,categories:suggest(products+' '+name+' '+org)});
   });
   return out;
 }
@@ -189,20 +210,38 @@ async function load(){
   try{S=await api('GET','suppliers/');$('ban').style.display='none'}catch(e){$('ban').style.display='block'}
   render();
 }
+const F={shop:'',contact:'',mobile:'',landline:'',cat:'',prod:'',addr:''};
+const SYN=[['مقاومت','res','resistor'],['خازن','cap','capacitor'],['دیود','diode'],['رله','relay'],['کانکتور','con','connector'],['سلف','ind','inductor'],['ترانزیستور','transistor'],['فیوز','fuse'],['ریموت','remote'],['ماسفت','mosfet'],['رگولاتور','regulator','reg'],['سگمنت','segment'],['نمایشگر','lcd','display'],['قلع','solder'],['برد مدار چاپی','pcb']];
+function variants(t){const g=SYN.find(a=>a.some(x=>nf(x)===t));return g?g.map(nf):[t]}
+function hit(hay,tok){return variants(tok).some(v=>/^[a-z]{1,3}$/.test(v)?new RegExp('(^|[^a-z])'+v+'([^a-z]|$)').test(hay):hay.includes(v))}
+function match(hay,term){const t=nf(term).split(' ').filter(Boolean);return t.every(x=>hit(hay,x))}
+const NUMQ=/^[\d\s+\-۰-۹٠-٩]+$/;
+function phoneHit(list,term){if(!NUMQ.test(term))return false;const d=normPhone(term);return !d||(list||[]).some(p=>normPhone(p).includes(d))}
+function clearF(){q='';cf='';Object.keys(F).forEach(k=>F[k]='');$('q').value='';document.querySelectorAll('.fl').forEach(i=>i.value='');render()}
 function view(){
-  const nq=nf(q), dq=normPhone(q);
   let r=S.filter(s=>{
-    if(cf==='__none'&&(s.categories||[]).length) return false;
-    if(cf&&cf!=='__none'&&!(s.categories||[]).includes(cf)) return false;
-    if(!nq) return true;
-    if(nf([s.name,s.company,s.address,s.products,(s.categories||[]).join(' '),(s.links||[]).join(' ')].join(' ')).includes(nq)) return true;
-    return dq.length>=3&&(s.phones||[]).some(p=>normPhone(p).includes(dq));
+    const cats=s.categories||[];
+    if(cf==='__none'&&cats.length) return false;
+    if(cf&&cf!=='__none'&&!cats.includes(cf)) return false;
+    if(F.shop&&!match(nf(s.name),F.shop)) return false;
+    if(F.contact&&!match(nf(s.contact),F.contact)) return false;
+    if(F.mobile&&!phoneHit(s.mobiles,F.mobile)) return false;
+    if(F.landline&&!phoneHit(s.landlines,F.landline)) return false;
+    if(F.cat&&!match(nf(cats.join(' ')),F.cat)) return false;
+    if(F.prod&&!match(nf(s.products),F.prod)) return false;
+    if(F.addr&&!match(nf(s.address),F.addr)) return false;
+    if(q){
+      const hay=nf([s.name,s.contact,s.address,s.products,cats.join(' '),(s.links||[]).join(' ')].join(' '));
+      if(!match(hay,q)&&!phoneHit([].concat(s.mobiles||[],s.landlines||[]),q)) return false;
+    }
+    return true;
   });
   const key=s=>sk==='created'?s.created_at:nf(s[sk]||'');
   r.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*sd});
   if(sk==='created') r.reverse();
   return r;
 }
+const phLink=p=>'<a class="ph" href="tel:'+esc(p)+'">'+esc(p)+'</a>';
 function render(){
   const r=view(), cats={};
   S.forEach(s=>(s.categories||[]).forEach(c=>cats[c]=(cats[c]||0)+1));
@@ -214,14 +253,14 @@ function render(){
   $('cnt').textContent='('+r.length+' از '+S.length+')';
   $('tb').innerHTML=r.length?r.map(s=>'<tr>'
    +'<td><input type="checkbox" style="width:auto" data-id="'+s.id+'" '+(sel.has(s.id)?'checked':'')+'></td>'
-   +'<td><b>'+esc(s.name)+'</b></td><td>'+esc(s.company)+'</td>'
-   +'<td>'+(s.phones||[]).map(p=>'<a class="ph" href="tel:'+esc(p)+'">'+esc(p)+'</a>').join('')+'</td>'
+   +'<td><b>'+esc(s.name)+'</b></td><td>'+esc(s.contact)+'</td>'
+   +'<td>'+(s.mobiles||[]).map(phLink).join('')+'</td><td>'+(s.landlines||[]).map(phLink).join('')+'</td>'
    +'<td>'+(s.categories||[]).map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
    +'<td class="sm">'+esc(s.products)+'</td><td class="sm">'+esc(s.address)+'</td>'
    +'<td>'+(s.links||[]).map(u=>'<a class="ph" target="_blank" rel="noopener" href="'+esc(/^https?:/i.test(u)?u:'https://'+u)+'">🔗 '+esc(u.replace(/^https?:\/\//i,'').slice(0,28))+'</a>').join('')+'</td>'
    +'<td class="sm">'+shDate(s.created_at)+'</td>'
    +'<td style="white-space:nowrap"><button class="btn" data-e="'+s.id+'">ویرایش</button> <button class="btn dng" data-d="'+s.id+'">حذف</button></td></tr>').join('')
-   :'<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «ورود از VCF» یا «+ افزودن»')+'</td></tr>';
+   :'<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «ورود از VCF» یا «+ افزودن»')+'</td></tr>';
   $('tb').querySelectorAll('[data-id]').forEach(e=>e.onchange=()=>{const id=+e.dataset.id;e.checked?sel.add(id):sel.delete(id);bar()});
   $('tb').querySelectorAll('[data-e]').forEach(e=>e.onclick=()=>edit(+e.dataset.e));
   $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>del(+e.dataset.d));
@@ -233,7 +272,7 @@ function srt(k){if(sk===k)sd=-sd;else{sk=k;sd=1}$('sortSel').value=k;render()}
 function edit(id){
   editId=id;const s=id?S.find(x=>x.id===id):{};
   $('eTitle').textContent=id?'ویرایش تأمین‌کننده':'افزودن تأمین‌کنندهٔ جدید';
-  $('fName').value=s.name||'';$('fComp').value=s.company||'';$('fPh').value=(s.phones||[]).join('\n');
+  $('fName').value=s.name||'';$('fContact').value=s.contact||'';$('fMob').value=(s.mobiles||[]).join('\n');$('fLand').value=(s.landlines||[]).join('\n');
   $('fCats').value=(s.categories||[]).join('، ');$('fProd').value=s.products||'';$('fAddr').value=s.address||'';$('fLinks').value=(s.links||[]).join('\n');
   document.querySelectorAll('.err').forEach(e=>e.classList.remove('err'));
   const all=[...new Set(S.flatMap(x=>x.categories||[]))].sort();
@@ -243,19 +282,20 @@ function edit(id){
 }
 const splitList=v=>[...new Set(String(v).split(/[\n,،;]+/).map(x=>x.trim()).filter(Boolean))];
 async function save(){
-  const name=$('fName').value.trim();
-  if(!name){$('fName').classList.add('err');$('fName').focus();toast('⚠️ نام را وارد کنید');return}
-  const phones=[...new Set(splitList($('fPh').value).map(normPhone).filter(Boolean))];
-  const clash=S.find(s=>s.id!==editId&&((s.phones||[]).some(p=>phones.includes(normPhone(p)))||nf(s.name)===nf(name)));
-  if(clash&&!confirm('«'+clash.name+'» با همین نام یا شماره قبلاً ثبت شده. باز هم ذخیره شود؟')) return;
-  const body={name,company:$('fComp').value.trim(),phones,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
+  const name=$('fName').value.trim(), contact=$('fContact').value.trim();
+  if(!name){$('fName').classList.add('err');$('fName').focus();toast('⚠️ نامِ فروشگاه را وارد کنید');return}
+  const all=[...new Set(splitList($('fMob').value+'\n'+$('fLand').value).map(normPhone).filter(Boolean))];
+  const mobiles=all.filter(isMob), landlines=all.filter(p=>!isMob(p));   // اگر شماره را در کادرِ اشتباه نوشتید، خودکار درست می‌شود
+  const clash=S.find(s=>s.id!==editId&&([].concat(s.mobiles||[],s.landlines||[]).some(p=>all.includes(normPhone(p)))||(nf(s.name)===nf(name)&&nf(s.contact)===nf(contact))));
+  if(clash&&!confirm('«'+clash.name+(clash.contact?' — '+clash.contact:'')+'» با همین نام/شماره قبلاً ثبت شده. باز هم ذخیره شود؟')) return;
+  const body={name,contact,mobiles,landlines,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
   try{
     if(editId) await api('PATCH','suppliers/'+editId+'/',body); else await api('POST','suppliers/',body);
     closeM('mEdit');toast('✅ ذخیره شد');await load();
   }catch(e){toast('❌ '+e.message)}
 }
 async function del(id){
-  const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+'» حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
+  const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+(s.contact?' — '+s.contact:'')+'» حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
   try{await api('DELETE','suppliers/'+id+'/');sel.delete(id);toast('🗑 حذف شد');await load()}catch(e){toast('❌ '+e.message)}
 }
 async function bulk(action){
@@ -272,10 +312,11 @@ function onVcf(inp){
   rd.onload=()=>{
     IMP=parseVcf(String(rd.result));
     if(!IMP.length){toast('⚠️ هیچ مخاطبی در فایل پیدا نشد');return}
-    const names=new Set(S.map(s=>nf(s.name))), phs=new Set(S.flatMap(s=>(s.phones||[]).map(normPhone)));
+    const pairs=new Set(S.map(s=>nf(s.name)+'|'+nf(s.contact))), phs=new Set(S.flatMap(s=>[].concat(s.mobiles||[],s.landlines||[]).map(normPhone)));
     IMP.forEach(x=>{
-      x.dup=names.has(nf(x.name))||x.phones.some(p=>phs.has(p));
-      names.add(nf(x.name));x.phones.forEach(p=>phs.add(p));x.on=!x.dup;
+      const ps=[].concat(x.mobiles,x.landlines), k=nf(x.name)+'|'+nf(x.contact);
+      x.dup=pairs.has(k)||ps.some(p=>phs.has(p));
+      pairs.add(k);ps.forEach(p=>phs.add(p));x.on=!x.dup;
     });
     renderImp();$('mImp').classList.add('on');
   };
@@ -284,26 +325,28 @@ function onVcf(inp){
 function renderImp(){
   $('iSum').textContent=IMP.length+' مخاطب — '+IMP.filter(x=>!x.dup).length+' جدید، '+IMP.filter(x=>x.dup).length+' تکراری';
   $('iTb').innerHTML=IMP.map((x,i)=>'<tr><td><input type="checkbox" style="width:auto" data-i="'+i+'" '+(x.on?'checked':'')+'></td>'
-   +'<td><b>'+esc(x.name)+'</b><div class="sm">'+esc(x.company)+'</div></td>'
-   +'<td>'+x.phones.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td>'
+   +'<td><input data-n="'+i+'" value="'+esc(x.name)+'"></td><td><input data-c="'+i+'" value="'+esc(x.contact)+'"></td>'
+   +'<td>'+x.mobiles.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td><td>'+x.landlines.map(p=>'<span class="ph">'+esc(p)+'</span>').join('')+'</td>'
    +'<td>'+x.categories.map(c=>'<span class="tag">'+esc(c)+'</span>').join('')+'</td>'
    +'<td class="'+(x.dup?'dup':'new')+'">'+(x.dup?'تکراری':'جدید')+'</td></tr>').join('');
   $('iTb').querySelectorAll('[data-i]').forEach(e=>e.onchange=()=>{IMP[+e.dataset.i].on=e.checked});
+  $('iTb').querySelectorAll('[data-n]').forEach(e=>e.oninput=()=>{IMP[+e.dataset.n].name=e.value});
+  $('iTb').querySelectorAll('[data-c]').forEach(e=>e.oninput=()=>{IMP[+e.dataset.c].contact=e.value});
 }
 function impSel(m){IMP.forEach(x=>x.on=m==='all'?true:m==='none'?false:!x.dup);renderImp()}
 async function doImport(){
-  const items=IMP.filter(x=>x.on);
+  const items=IMP.filter(x=>x.on&&x.name.trim());
   if(!items.length){toast('⚠️ هیچ موردی انتخاب نشده');return}
   try{const r=await api('POST','import/',{items});closeM('mImp');toast('✅ '+r.created+' تأمین‌کننده اضافه شد'+(r.skipped?' ('+r.skipped+' تکراری رد شد)':''));await load()}
   catch(e){toast('❌ '+e.message)}
 }
 function exportX(){
-  const rows=[['نام','شرکت','شماره‌ها','دسته‌ها','کالاها / توضیح','آدرس','لینک‌ها','تاریخ ثبت']]
-   .concat(view().map(s=>[s.name,s.company,(s.phones||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
+  const rows=[['نام فروشگاه','طرف حساب','موبایل‌ها','تلفن‌های ثابت','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']]
+   .concat(view().map(s=>[s.name,s.contact,(s.mobiles||[]).join(' ، '),(s.landlines||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
   const fn='تامین-کنندگان-بازار-'+shDate(new Date().toISOString());
   if(window.XLSX){
     const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
-    ws['!cols']=[28,24,30,30,44,40,36,12].map(w=>({wch:w}));
+    ws['!cols']=[28,22,26,26,30,44,40,36,12].map(w=>({wch:w}));
     XLSX.utils.book_append_sheet(wb,ws,'تأمین‌کنندگان');wb.Workbook={Views:[{RTL:true}]};
     XLSX.writeFile(wb,fn+'.xlsx');
   }else{
@@ -313,6 +356,7 @@ function exportX(){
 }
 document.querySelectorAll('.bd').forEach(b=>b.addEventListener('mousedown',e=>{if(e.target===b)b.classList.remove('on')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.bd.on').forEach(b=>b.classList.remove('on'))});
+document.querySelectorAll('.fl').forEach(i=>i.oninput=()=>{F[i.dataset.f]=i.value;render()});
 load();
 </script>
 </body>
