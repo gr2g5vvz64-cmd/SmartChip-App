@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.30-1 (۱۴۰۵-۰۹-۳۰) — هر فروشگاه یک رکورد با چند طرف حساب (نام، سمت، موبایل‌ها)؛ ورود از VCF حذف شد
-     API: /api/suppliers/suppliers/ ، /api/suppliers/bulk/ -->
+<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.30-3 (۱۴۰۵-۰۹-۳۰) — هر فروشگاه یک رکورد با چند طرف حساب؛ تشخیصِ تشابهِ نام/شماره/آدرس + ادغام (هنگامِ ذخیره و ابزارِ «تکراری‌ها»)
+     API: /api/suppliers/suppliers/ ، /bulk/ ، /merge/ -->
 <html lang="fa" dir="rtl">
 <head>
 <script src="./vendor-xlsx.js" defer></script>
@@ -67,7 +67,10 @@ tr:hover td{background:rgba(127,127,127,.08)}
 .act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--accent);border-radius:10px;padding:9px 16px;font-size:13px;display:none;z-index:99}
 #ban{display:none;background:rgba(239,68,68,.15);border:1px solid var(--red);border-radius:10px;padding:9px 14px;margin-bottom:10px;font-size:13px}
-.dup{color:var(--red)}.new{color:var(--green)}
+.dg{border:1px solid var(--brand-line);border-radius:10px;padding:10px;margin-bottom:12px;background:var(--surface)}
+.dg .why{font-size:12px;color:var(--accent);margin-bottom:8px;line-height:1.9}
+.dg table td,.dg table th{padding:5px 8px;font-size:12px}
+.mt{border:1px solid var(--brand-line);border-radius:10px;padding:9px;margin-bottom:8px;background:var(--surface);font-size:13px}
 </style>
 </head>
 <body>
@@ -75,6 +78,7 @@ tr:hover td{background:rgba(127,127,127,.08)}
   <a class="btn" href="index.html">‹ مدار</a>
   <h1>🏬 تأمین‌کنندگان بازار <span id="cnt" style="font-size:13px;color:var(--muted)"></span></h1>
   <span class="sp"></span>
+  <button class="btn" onclick="openDup()">🔍 تکراری‌ها</button>
   <button class="btn" onclick="exportX()">📤 خروجی اکسل</button>
   <button class="btn pri" onclick="edit(null)">+ افزودن</button>
 </div>
@@ -128,6 +132,21 @@ tr:hover td{background:rgba(127,127,127,.08)}
   <div class="act"><button class="btn" onclick="closeM('mEdit')">انصراف</button><button class="btn pri" onclick="save()">ذخیره</button></div>
 </div></div>
 
+<div class="bd" id="mDupSave"><div class="md">
+  <h2>⚠️ فروشگاهِ مشابه پیدا شد</h2>
+  <div id="dsList"></div>
+  <div class="act"><button class="btn" onclick="closeM('mDupSave')">انصراف</button><button class="btn pri" onclick="saveSeparate()">ذخیره به‌صورتِ جدا</button></div>
+</div></div>
+<div class="bd" id="mDup"><div class="md wide">
+  <h2>🔍 فروشگاه‌هایِ تکراری یا مشابه</h2>
+  <div class="act" style="justify-content:flex-start;margin:0 0 10px;align-items:center">
+    <label style="font-size:12px">حساسیتِ شباهتِ نام:</label>
+    <select id="dupThr" onchange="scanDup()" style="width:auto"><option value="90">دقیق (۹۰٪)</option><option value="80" selected>متوسط (۸۰٪)</option><option value="70">زیاد (۷۰٪)</option></select>
+    <span id="dupCnt" style="font-size:12px;color:var(--muted)"></span>
+  </div>
+  <div id="dupList" style="max-height:62vh;overflow:auto"></div>
+  <div class="act"><button class="btn" onclick="closeM('mDup')">بستن</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script>
@@ -148,6 +167,43 @@ async function api(method,path,body){
 }
 function normPhone(p){let d=fa2en(p).replace(/[^\d+]/g,'');if(d.startsWith('+98'))d='0'+d.slice(3);else if(d.startsWith('0098'))d='0'+d.slice(4);else if(/^98\d{10}$/.test(d))d='0'+d.slice(2);return d.replace(/\D/g,'')}
 const isMob=p=>/^09\d{9}$/.test(p);
+/*SIM_START*/
+const STOP=new Set(['الکترونیک','الکترونیکی','الکتریک','الکتریکی','الکترو','شرکت','فروشگاه','بازرگانی','تجارت','تجاری','گروه','مهندسی','تولیدی','صنعتی','قطعات','واردات','صادرات','عمده','پخش','لوازم','مرکز','و','electronic','electronics','co','shop','store','ltd','company','group']);
+const cleanName=s=>nf(s).replace(/[()\-–_.،,"'«»:\/]/g,' ').replace(/\s+/g,' ').trim();
+const coreName=s=>cleanName(s).split(' ').filter(w=>w&&!STOP.has(w)).join(' ');
+function bigr(s){const t=s.replace(/\s+/g,''),o=new Map();for(let i=0;i<t.length-1;i++){const g=t.slice(i,i+2);o.set(g,(o.get(g)||0)+1)}return o}
+function dice(a,b){if(!a.size||!b.size)return 0;let i=0,ta=0,tb=0;a.forEach(v=>ta+=v);b.forEach(v=>tb+=v);a.forEach((v,k)=>{if(b.has(k))i+=Math.min(v,b.get(k))});return 2*i/(ta+tb)}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function prepSup(s){
+  const fa=cleanName(s.name),ca=coreName(s.name);
+  return {s,fa,ca,bf:bigr(fa),bc:bigr(ca),toks:new Set(ca.split(' ').filter(Boolean)),
+    phones:new Set([].concat(s.landlines||[],(s.contacts||[]).flatMap(c=>c.mobiles||[])).map(normPhone).filter(Boolean)),
+    addr:nf(s.address||'').replace(/[\s\-–:،,.\/()]+/g,' ').trim()};
+}
+function nameSim(A,B){
+  if(!A.fa||!B.fa) return 0;
+  if(A.fa===B.fa) return 1;
+  if(A.ca&&A.ca===B.ca) return .97;
+  let m=0;
+  if(!A.ca||!B.ca) m=dice(A.bf,B.bf);          // اگر نام فقط واژه‌یِ عمومی دارد، کلِ نام مقایسه می‌شود
+  else{
+    m=Math.max(dice(A.bc,B.bc),1-lev(A.ca,B.ca)/Math.max(A.ca.length,B.ca.length));   // فقط هسته‌یِ نام (بدونِ واژه‌هایِ عمومی)
+    const [sm,lg]=A.toks.size<=B.toks.size?[A.toks,B.toks]:[B.toks,A.toks];
+    if(sm.size&&[...sm].every(t=>lg.has(t))&&[...sm].some(t=>t.length>=4)) m=Math.max(m,.88);   // نامِ کوتاه‌تر کاملاً داخلِ نامِ بلندتر است
+  }
+  return m;
+}
+function pairInfo(A,B,thr){
+  const why=[];let score=0;
+  const ns=nameSim(A,B);
+  if(ns>=thr){why.push(ns>=1?'نامِ یکسان':'نامِ مشابه '+Math.round(ns*100)+'٪');score=Math.max(score,ns)}
+  const sh=[...A.phones].filter(p=>B.phones.has(p));
+  if(sh.length){why.push('شمارهٔ مشترک: '+sh.slice(0,3).join('، '));score=Math.max(score,.95)}
+  // آدرسِ بدونِ شمارهٔ واحد (مثلاً «همکف») برایِ ده‌ها فروشگاه یکی است؛ نشانه نیست
+  if(A.addr.length>=8&&/\d{3}/.test(A.addr)&&A.addr===B.addr){why.push('آدرسِ یکسان');score=Math.max(score,.85)}
+  return why.length?{why,score}:null;
+}
+/*SIM_END*/
 async function load(){
   try{S=await api('GET','suppliers/');$('ban').style.display='none'}catch(e){$('ban').style.display='block'}
   render();
@@ -251,12 +307,30 @@ async function save(){
     if(cname||role||mob.length) contacts.push({name:cname,role,mobiles:[...new Set(mob)]});
   });
   const landlines=[...lands], all=[].concat(landlines,...contacts.map(c=>c.mobiles));
-  const clash=S.find(s=>s.id!==editId&&(nf(s.name)===nf(name)||[].concat(s.landlines||[],allMob(s)).some(p=>all.includes(normPhone(p)))));
-  if(clash&&!confirm('«'+clash.name+'» با همین نامِ فروشگاه یا شماره قبلاً ثبت شده. بهتر است همان را ویرایش کنید و طرف حسابِ جدید اضافه کنید. باز هم ذخیره شود؟')) return;
+  // (۱۴۰۵/۰۹/۳۰) طبقِ درخواستِ کاربر: هیچ بررسیِ تکراری/مشابه بودنِ نام، شماره یا آدرس انجام نمی‌شود.
   const body={name,contacts,landlines,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
+  const sims=similarTo(body);
+  if(sims.length){pendingBody=body;showDupSave(sims);return}
+  await doSave(body,null);
+}
+let pendingBody=null;
+const SAVE_THR=.85;
+function similarTo(body){
+  const me=prepSup({name:body.name,landlines:body.landlines,contacts:body.contacts,address:body.address});
+  return S.filter(x=>x.id!==editId).map(x=>({s:x,r:pairInfo(me,prepSup(x),SAVE_THR)})).filter(x=>x.r).sort((a,b)=>b.r.score-a.r.score).slice(0,5);
+}
+const sumSup=x=>(x.contacts||[]).map(c=>c.name||'').filter(Boolean).join('، ')||'—';
+function showDupSave(sims){
+  $('dsList').innerHTML=sims.map((m,i)=>'<div class="mt"><b>'+esc(m.s.name)+'</b><div class="sm">طرف حساب: '+esc(sumSup(m.s))+'</div><div class="why" style="font-size:12px;color:var(--accent);margin:4px 0">'+m.r.why.map(esc).join(' · ')+'</div><button class="btn pri" data-mi="'+m.s.id+'">ادغام در «'+esc(m.s.name)+'»</button></div>').join('');
+  $('dsList').querySelectorAll('[data-mi]').forEach(b=>b.onclick=()=>doSave(pendingBody,+b.dataset.mi));
+  $('mDupSave').classList.add('on');
+}
+function saveSeparate(){doSave(pendingBody,null)}
+async function doSave(body,mergeInto){
   try{
-    if(editId) await api('PATCH','suppliers/'+editId+'/',body); else await api('POST','suppliers/',body);
-    closeM('mEdit');toast('✅ ذخیره شد');await load();
+    const saved=editId?await api('PATCH','suppliers/'+editId+'/',body):await api('POST','suppliers/',body);
+    if(mergeInto) await api('POST','merge/',{keep_id:mergeInto,merge_ids:[saved.id]});
+    closeM('mDupSave');closeM('mEdit');toast(mergeInto?'✅ ذخیره و ادغام شد':'✅ ذخیره شد');await load();
   }catch(e){toast('❌ '+e.message)}
 }
 async function del(id){
@@ -270,6 +344,42 @@ async function bulk(action){
   $('bcat').classList.remove('err');
   if(action==='delete'&&!confirm(ids.length+' تأمین‌کننده حذف شوند؟ این کار برگشت‌پذیر نیست.')) return;
   try{const r=await api('POST','bulk/',{ids,action,category:cat});sel.clear();toast('✅ '+r.affected+' مورد انجام شد');await load()}catch(e){toast('❌ '+e.message)}
+}
+const ignKey='sup_dup_ignore';
+function getIgn(){try{return JSON.parse(localStorage.getItem(ignKey)||'[]')}catch(e){return []}}
+function addIgn(sig){try{const a=getIgn();a.push(sig);localStorage.setItem(ignKey,JSON.stringify(a))}catch(e){}}
+function openDup(){$('mDup').classList.add('on');scanDup()}
+function scanDup(){
+  const thr=+$('dupThr').value/100, ign=getIgn(), info=S.map(prepSup), par=info.map((_,i)=>i), pairs=[];
+  const find=x=>par[x]===x?x:(par[x]=find(par[x]));
+  for(let i=0;i<info.length;i++)for(let j=i+1;j<info.length;j++){const r=pairInfo(info[i],info[j],thr);if(r){par[find(i)]=find(j);pairs.push([i,j,r])}}
+  const groups={};info.forEach((_,i)=>{const r=find(i);(groups[r]=groups[r]||[]).push(i)});
+  const list=Object.values(groups).filter(g=>g.length>1).map(g=>({g,sig:g.map(i=>S[i].id).sort((a,b)=>a-b).join('-')})).filter(x=>!ign.includes(x.sig));
+  $('dupCnt').textContent=list.length?list.length+' گروه':'';
+  if(!list.length){$('dupList').innerHTML='<div style="padding:24px;text-align:center;color:var(--muted)">✅ مورد مشکوکی پیدا نشد</div>';return}
+  const richness=s=>(s.contacts||[]).length+(s.landlines||[]).length+(s.address?1:0)+(s.products?1:0)+(s.categories||[]).length;
+  $('dupList').innerHTML=list.map((x,gi)=>{
+    const mem=x.g.map(i=>S[i]), best=mem.reduce((a,b)=>richness(b)>richness(a)?b:a);
+    const why=pairs.filter(p=>x.g.includes(p[0])&&x.g.includes(p[1])).map(p=>'«'+esc(S[p[0]].name)+'» ↔ «'+esc(S[p[1]].name)+'»: '+p[2].why.map(esc).join('، '));
+    return '<div class="dg" data-sig="'+x.sig+'"><div class="why">'+why.join('<br>')+'</div><table><thead><tr><th>نگه‌دار</th><th>ادغام</th><th>فروشگاه</th><th>طرف حساب‌ها</th><th>شماره‌ها</th><th>آدرس</th></tr></thead><tbody>'
+     +mem.map(m=>'<tr><td><input type="radio" style="width:auto" name="k'+gi+'" value="'+m.id+'" '+(m.id===best.id?'checked':'')+'></td><td><input type="checkbox" style="width:auto" class="mg" value="'+m.id+'" '+(m.id!==best.id?'checked':'')+'></td>'
+       +'<td class="r"><b>'+esc(m.name)+'</b></td><td>'+esc(sumSup(m))+'</td><td>'+[].concat(m.landlines||[],(m.contacts||[]).flatMap(c=>c.mobiles||[])).map(esc).join('<br>')+'</td><td class="sm">'+esc(m.address)+'</td></tr>').join('')
+     +'</tbody></table><div class="act" style="justify-content:flex-start"><button class="btn pri" data-go="'+gi+'">ادغامِ انتخاب‌شده‌ها</button><button class="btn" data-ign="'+x.sig+'">تکراری نیست</button></div></div>';
+  }).join('');
+  $('dupList').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>mergeGroup(b.closest('.dg')));
+  $('dupList').querySelectorAll('[data-ign]').forEach(b=>b.onclick=()=>{addIgn(b.dataset.ign);scanDup()});
+}
+async function mergeGroup(card){
+  const keep=+card.querySelector('input[type=radio]:checked').value;
+  const ids=[...card.querySelectorAll('.mg:checked')].map(x=>+x.value).filter(i=>i!==keep);
+  if(!ids.length){toast('⚠️ رکوردی برایِ ادغام تیک نخورده');return}
+  try{
+    const pv=await api('POST','merge/',{keep_id:keep,merge_ids:ids,preview:true}), p=pv.preview;
+    const nums=p.landlines.length+p.contacts.reduce((a,c)=>a+c.mobiles.length,0);
+    if(!confirm('ادغام در «'+p.name+'»:\n• طرف حساب‌ها: '+p.contacts.length+'\n• شماره‌ها: '+nums+'\n• دسته‌ها: '+p.categories.length+'\n\nاین رکوردها حذف می‌شوند:\n'+pv.removed.join('\n'))) return;
+    await api('POST','merge/',{keep_id:keep,merge_ids:ids});
+    toast('✅ ادغام شد');await load();scanDup();
+  }catch(e){toast('❌ '+e.message)}
 }
 function exportX(){
   const rows=[['نام فروشگاه','طرف حساب','سمت','موبایل‌ها','تلفن‌های ثابت','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']];
