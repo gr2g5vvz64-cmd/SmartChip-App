@@ -162,7 +162,7 @@ function closeM(id){$(id).classList.remove('on')}
 function shDate(iso){try{const p=new Intl.DateTimeFormat('en-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(iso));const g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')}catch(e){return ''}}
 async function api(method,path,body){
   const r=await fetch(API+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  if(!r.ok){let m='خطا '+r.status;try{const j=await r.json();m=JSON.stringify(j)}catch(e){}throw new Error(m)}
+  if(!r.ok){let m='خطا '+r.status;try{const j=await r.json();m=JSON.stringify(j)}catch(e){}const er=new Error(m);er.status=r.status;throw er}
   return r.status===204?null:r.json();
 }
 function normPhone(p){let d=fa2en(p).replace(/[^\d+]/g,'');if(d.startsWith('+98'))d='0'+d.slice(3);else if(d.startsWith('0098'))d='0'+d.slice(4);else if(/^98\d{10}$/.test(d))d='0'+d.slice(2);return d.replace(/\D/g,'')}
@@ -327,11 +327,20 @@ function showDupSave(sims){
 }
 function saveSeparate(){doSave(pendingBody,null)}
 async function doSave(body,mergeInto){
+  let created=null;
   try{
     const saved=editId?await api('PATCH','suppliers/'+editId+'/',body):await api('POST','suppliers/',body);
-    if(mergeInto) await api('POST','merge/',{keep_id:mergeInto,merge_ids:[saved.id]});
+    if(!editId) created=saved.id;
+    if(mergeInto){
+      try{await api('POST','merge/',{keep_id:mergeInto,merge_ids:[saved.id]})}
+      catch(e){
+        // ادغام شکست خورد: رکوردی که همین حالا ساختیم را پاک می‌کنیم تا تکراری نماند
+        let undone=false; if(created){try{await api('DELETE','suppliers/'+created+'/');undone=true}catch(_){}}
+        throw new Error('ادغام انجام نشد'+(e.status===404?' — سرور هنوز نسخهٔ جدیدِ بک‌اند (آدرس merge/) را ندارد':' ('+e.message+')')+(undone?' · رکوردِ تازه پاک شد و چیزی تکراری نمانده':(created?' · ⚠️ رکوردِ تازه ذخیره شده؛ در فهرست بررسی کنید':'')));
+      }
+    }
     closeM('mDupSave');closeM('mEdit');toast(mergeInto?'✅ ذخیره و ادغام شد':'✅ ذخیره شد');await load();
-  }catch(e){toast('❌ '+e.message)}
+  }catch(e){toast('❌ '+e.message);if(created||editId)load()}
 }
 async function del(id){
   const s=S.find(x=>x.id===id); if(!confirm('«'+s.name+'» با همهٔ طرف حساب‌هایش حذف شود؟ این کار برگشت‌پذیر نیست.')) return;
