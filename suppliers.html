@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.30-3 (۱۴۰۵-۰۹-۳۰) — هر فروشگاه یک رکورد با چند طرف حساب؛ تشخیصِ تشابهِ نام/شماره/آدرس + ادغام (هنگامِ ذخیره و ابزارِ «تکراری‌ها»)
+<!-- تأمین‌کنندگان بازار — صفحهٔ مستقل مدار. نسخه 1405.09.30-4 (۱۴۰۵-۰۹-۳۰) — فیلدِ «نوعِ کار» DIP/SMD/DIP&SMD؛ قبلی:  — هر فروشگاه یک رکورد با چند طرف حساب؛ تشخیصِ تشابهِ نام/شماره/آدرس + ادغام (هنگامِ ذخیره و ابزارِ «تکراری‌ها»)
      API: /api/suppliers/suppliers/ ، /bulk/ ، /merge/ -->
 <html lang="fa" dir="rtl">
 <head>
@@ -47,7 +47,10 @@ input.err,textarea.err{border-color:var(--red);box-shadow:0 0 0 2px rgba(239,68,
 .wrap{background:var(--card);border:1.5px solid var(--brand-line);border-radius:12px;overflow:auto;max-height:calc(100vh - 250px)}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 th{position:sticky;top:0;background:var(--surface);padding:9px 10px;border-left:1px solid var(--brand-line);border-bottom:2px solid var(--brand-hi);white-space:nowrap;z-index:1}
-.fl{display:block;margin-top:4px;font-size:11px;padding:3px 6px;font-weight:400;min-width:80px}
+.fl,.flx{display:block;margin-top:4px;font-size:11px;padding:3px 6px;font-weight:400;min-width:80px}
+.flx{width:100%}
+#fMount.err{outline:2px solid var(--red);border-radius:8px;padding:6px}
+.rd{display:inline-flex!important;align-items:center;gap:5px;color:var(--text)!important;font-size:13px!important;margin:0!important;cursor:pointer}
 th.s{cursor:pointer}th.s:hover{color:var(--accent)}
 td{padding:8px 10px;border-left:1px solid var(--brand-line);border-bottom:1px solid var(--brand-line)}
 th,td{text-align:center;vertical-align:middle}
@@ -90,6 +93,7 @@ tr:hover td{background:rgba(127,127,127,.08)}
   </select>
   <button class="btn" onclick="clearF()">✕ پاک‌کردن همهٔ فیلترها</button>
 </div>
+<div class="chips" id="mfChips"></div>
 <div class="chips" id="chips"></div>
 <div id="bulk">
   <b id="bn"></b>
@@ -107,6 +111,7 @@ tr:hover td{background:rgba(127,127,127,.08)}
     <th>سمت<input class="fl" data-f="role" placeholder="فیلتر…"></th>
     <th>موبایل<input class="fl" data-f="mobile" placeholder="شماره…"></th>
     <th>تلفن ثابت<input class="fl" data-f="landline" placeholder="شماره…"></th>
+    <th>نوعِ کار<select class="flx" id="mfSel" onchange="setMf(this.value)"><option value="">همه</option><option value="DIP">DIP</option><option value="SMD">SMD</option><option value="BOTH">DIP &amp; SMD</option><option value="__none">نامشخص</option></select></th>
     <th>دسته (صنف)<input class="fl" data-f="cat" placeholder="فیلتر…"></th>
     <th>کالاها<input class="fl" data-f="prod" placeholder="مثلاً مقاومت…"></th>
     <th>آدرس<input class="fl" data-f="addr" placeholder="فیلتر…"></th>
@@ -125,6 +130,12 @@ tr:hover td{background:rgba(127,127,127,.08)}
     <button class="btn" type="button" onclick="addContact()">+ افزودن طرف حساب</button>
     <datalist id="roles"><option>مدیر</option><option>معاون</option><option>فروش</option><option>حسابدار</option><option>انباردار</option><option>پشتیبانی</option></datalist></div>
   <div class="fg"><label>تلفن‌های ثابتِ فروشگاه (هر خط یک شماره)</label><textarea id="fLand" rows="2" style="direction:ltr"></textarea></div>
+  <div class="fg"><label>نوعِ کار (قالبِ قطعه) *</label>
+    <div id="fMount" style="display:flex;gap:22px;flex-wrap:wrap">
+      <label class="rd"><input type="radio" name="fMount" value="DIP" style="width:auto"> DIP</label>
+      <label class="rd"><input type="radio" name="fMount" value="SMD" style="width:auto"> SMD</label>
+      <label class="rd"><input type="radio" name="fMount" value="BOTH" style="width:auto"> DIP &amp; SMD (هر دو)</label>
+    </div></div>
   <div class="fg"><label>دسته‌ها / صنف‌هایِ کلی (با ویرگول جدا کنید)</label><input id="fCats"><div id="fCatSug" class="chips" style="margin:6px 0 0"></div></div>
   <div class="fg"><label>کالاها (آنچه ریز کار می‌کند)</label><textarea id="fProd" rows="3"></textarea></div>
   <div class="fg"><label>آدرس</label><textarea id="fAddr" rows="2"></textarea></div>
@@ -152,7 +163,7 @@ tr:hover td{background:rgba(127,127,127,.08)}
 <script>
 const API='https://api.smartchipelec.com/api/suppliers/';
 const $=id=>document.getElementById(id);
-let S=[], sel=new Set(), q='', cf='', sk='name', sd=1, editId=null;
+let S=[], sel=new Set(), q='', cf='', mf='', sk='name', sd=1, editId=null;
 const D1='۰۱۲۳۴۵۶۷۸۹', D2='٠١٢٣٤٥٦٧٨٩';
 const fa2en=s=>String(s??'').replace(/[۰-۹]/g,d=>D1.indexOf(d)).replace(/[٠-٩]/g,d=>D2.indexOf(d));
 const nf=s=>fa2en(s).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase();
@@ -218,7 +229,10 @@ function phoneHit(list,term){if(!NUMQ.test(term))return false;const d=normPhone(
 function setQ(v){q=v;render()}
 function setCf(v){cf=v;render()}
 function setSort(v){sk=v;sd=1;render()}
-function clearF(){q='';cf='';Object.keys(F).forEach(k=>F[k]='');$('q').value='';document.querySelectorAll('.fl').forEach(i=>i.value='');render()}
+function setMf(v){mf=v;render()}
+const MF_LBL={DIP:'DIP',SMD:'SMD',BOTH:'DIP & SMD'};
+const mfHas=(s,k)=>{const t=s.mount_type||'';return k==='DIP'?(t==='DIP'||t==='BOTH'):k==='SMD'?(t==='SMD'||t==='BOTH'):k==='BOTH'?t==='BOTH':!t};
+function clearF(){q='';cf='';mf='';Object.keys(F).forEach(k=>F[k]='');$('q').value='';document.querySelectorAll('.fl').forEach(i=>i.value='');render()}
 const cts=s=>s.contacts||[];
 const allMob=s=>cts(s).flatMap(c=>c.mobiles||[]);
 function view(){
@@ -226,6 +240,7 @@ function view(){
     const cats=s.categories||[];
     if(cf==='__none'&&cats.length) return false;
     if(cf&&cf!=='__none'&&!cats.includes(cf)) return false;
+    if(mf&&!mfHas(s,mf==='__none'?'__none':mf)) return false;
     if(F.shop&&!match(nf(s.name),F.shop)) return false;
     if(F.contact&&!cts(s).some(c=>match(nf(c.name),F.contact))) return false;
     if(F.role&&!cts(s).some(c=>match(nf(c.role),F.role))) return false;
@@ -250,6 +265,10 @@ function render(){
   const r=view(), cats={};
   S.forEach(s=>(s.categories||[]).forEach(c=>cats[c]=(cats[c]||0)+1));
   const none=S.filter(s=>!(s.categories||[]).length).length;
+  $('mfChips').innerHTML='<span style="font-size:12px;color:var(--muted);align-self:center">نوعِ کار:</span>'
+   +[['','همه'],['DIP','DIP'],['SMD','SMD'],['BOTH','DIP & SMD'],['__none','نامشخص']].map(([k,l])=>'<span class="chip '+(mf===k?'on':'')+'" data-m="'+k+'">'+l+(k?' ('+S.filter(x=>mfHas(x,k)).length+')':'')+'</span>').join('');
+  document.querySelectorAll('#mfChips [data-m]').forEach(e=>e.onclick=()=>setMf(e.dataset.m));
+  if($('mfSel')) $('mfSel').value=mf;
   $('chips').innerHTML='<span class="chip '+(cf===''?'on':'')+'" onclick="setCf(\'\')">همه ('+S.length+')</span>'
    +Object.keys(cats).sort((a,b)=>cats[b]-cats[a]).map(c=>'<span class="chip '+(cf===c?'on':'')+'" data-c="'+esc(c)+'">'+esc(c)+' ('+cats[c]+')</span>').join('')
    +(none?'<span class="chip '+(cf==='__none'?'on':'')+'" onclick="setCf(\'__none\')">بدون دسته ('+none+')</span>':'');
@@ -262,6 +281,7 @@ function render(){
     return cs.map((c,i)=>'<tr>'+(i===0
       ? sh('','<input type="checkbox" style="width:auto" data-id="'+s.id+'" '+(sel.has(s.id)?'checked':'')+'>')+sh('r','<b>'+esc(s.name)+'</b>')+ct(c,n===1)
         +sh('',(s.landlines||[]).map(phLink).join(''))
+        +sh('',s.mount_type?'<span class="tag">'+MF_LBL[s.mount_type]+'</span>':'—')
         +sh('',(s.categories||[]).map(x=>'<span class="tag">'+esc(x)+'</span>').join(''))
         +sh('sm',esc(s.products))+sh('sm',esc(s.address))
         +sh('',(s.links||[]).map(u=>'<a class="ph" target="_blank" rel="noopener" href="'+esc(/^https?:/i.test(u)?u:'https://'+u)+'">🔗 '+esc(u.replace(/^https?:\/\//i,'').slice(0,28))+'</a>').join(''))
@@ -269,7 +289,7 @@ function render(){
         +sh('nb','<span style="white-space:nowrap"><button class="btn" data-e="'+s.id+'">ویرایش</button> <button class="btn dng" data-d="'+s.id+'">حذف</button></span>')
       : ct(c,i===n-1))+'</tr>').join('');
   }).join('')
-   :'<tr><td colspan="12" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «+ افزودن»')+'</td></tr>';
+   :'<tr><td colspan="13" style="text-align:center;padding:24px;color:var(--muted)">'+(S.length?'چیزی پیدا نشد':'هنوز تأمین‌کننده‌ای ثبت نشده — «+ افزودن»')+'</td></tr>';
   $('tb').querySelectorAll('[data-id]').forEach(e=>e.onchange=()=>{const id=+e.dataset.id;e.checked?sel.add(id):sel.delete(id);bar()});
   $('tb').querySelectorAll('[data-e]').forEach(e=>e.onclick=()=>edit(+e.dataset.e));
   $('tb').querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>del(+e.dataset.d));
@@ -287,6 +307,7 @@ function addContact(c){$('fContacts').insertAdjacentHTML('beforeend',contactBloc
 function edit(id){
   editId=id;const s=id?S.find(x=>x.id===id):{};
   $('eTitle').textContent=id?'ویرایش تأمین‌کننده':'افزودن تأمین‌کنندهٔ جدید';
+  document.querySelectorAll('input[name=fMount]').forEach(r=>r.checked=r.value===(s.mount_type||''));$('fMount').classList.remove('err');
   $('fName').value=s.name||'';$('fLand').value=(s.landlines||[]).join('\n');
   $('fContacts').innerHTML='';(cts(s).length?cts(s):[{}]).forEach(addContact);
   $('fCats').value=(s.categories||[]).join('، ');$('fProd').value=s.products||'';$('fAddr').value=s.address||'';$('fLinks').value=(s.links||[]).join('\n');
@@ -300,6 +321,9 @@ const splitList=v=>[...new Set(String(v).split(/[\n,،;]+/).map(x=>x.trim()).fil
 async function save(){
   const name=$('fName').value.trim();
   if(!name){$('fName').classList.add('err');$('fName').focus();toast('⚠️ نامِ فروشگاه را وارد کنید');return}
+  const mt=(document.querySelector('input[name=fMount]:checked')||{}).value||'';
+  if(!mt){$('fMount').classList.add('err');toast('⚠️ نوعِ کار (DIP / SMD / هر دو) را انتخاب کنید');return}
+  $('fMount').classList.remove('err');
   const lands=new Set(splitList($('fLand').value).map(normPhone).filter(Boolean)), contacts=[];
   document.querySelectorAll('#fContacts .cb').forEach(b=>{
     const cname=b.querySelector('.cn').value.trim(), role=b.querySelector('.cr').value.trim(), mob=[];
@@ -308,7 +332,7 @@ async function save(){
   });
   const landlines=[...lands], all=[].concat(landlines,...contacts.map(c=>c.mobiles));
   // (۱۴۰۵/۰۹/۳۰) طبقِ درخواستِ کاربر: هیچ بررسیِ تکراری/مشابه بودنِ نام، شماره یا آدرس انجام نمی‌شود.
-  const body={name,contacts,landlines,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
+  const body={name,contacts,landlines,mount_type:mt,categories:splitList($('fCats').value),products:$('fProd').value.trim(),address:$('fAddr').value.trim(),links:splitList($('fLinks').value)};
   const sims=similarTo(body);
   if(sims.length){pendingBody=body;showDupSave(sims);return}
   await doSave(body,null);
@@ -391,14 +415,14 @@ async function mergeGroup(card){
   }catch(e){toast('❌ '+e.message)}
 }
 function exportX(){
-  const rows=[['نام فروشگاه','طرف حساب','سمت','موبایل‌ها','تلفن‌های ثابت','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']];
+  const rows=[['نام فروشگاه','طرف حساب','سمت','موبایل‌ها','تلفن‌های ثابت','نوعِ کار','دسته‌ها (صنف)','کالاها','آدرس','لینک‌ها','تاریخ ثبت']];
   view().forEach(s=>{
-    (cts(s).length?cts(s):[{name:'',role:'',mobiles:[]}]).forEach(c=>rows.push([s.name,c.name,c.role,(c.mobiles||[]).join(' ، '),(s.landlines||[]).join(' ، '),(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
+    (cts(s).length?cts(s):[{name:'',role:'',mobiles:[]}]).forEach(c=>rows.push([s.name,c.name,c.role,(c.mobiles||[]).join(' ، '),(s.landlines||[]).join(' ، '),MF_LBL[s.mount_type]||'',(s.categories||[]).join(' ، '),s.products,s.address,(s.links||[]).join(' ، '),shDate(s.created_at)]));
   });
   const fn='تامین-کنندگان-بازار-'+shDate(new Date().toISOString());
   if(window.XLSX){
     const ws=XLSX.utils.aoa_to_sheet(rows),wb=XLSX.utils.book_new();
-    ws['!cols']=[28,22,12,26,26,30,44,40,36,12].map(w=>({wch:w}));
+    ws['!cols']=[28,22,12,26,26,12,30,44,40,36,12].map(w=>({wch:w}));
     XLSX.utils.book_append_sheet(wb,ws,'تأمین‌کنندگان');wb.Workbook={Views:[{RTL:true}]};
     XLSX.writeFile(wb,fn+'.xlsx');
   }else{
