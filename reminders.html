@@ -48,7 +48,7 @@
     --ink-soft:#9aa2bd; --brass:#f0a500; --brass-deep:#ffcf5a;
     --teal:#2fbf9b; --brick:#ef4444; --brick-soft:#3a1f22;
     --teal-soft:#16352f; --grey-soft:#1a1e2a;
-    --dot-rem:#f0a500; --dot-ir-hol:#5b9bf0; --dot-cn-hol:#ef6b5b;
+    --dot-rem:#f0a500; --dot-ir-hol:#5b9bf0; --dot-cn-hol:#ef6b5b; --dot-meet:#b98cf5;
     color-scheme:dark;
   }
   html[data-theme="light"]{
@@ -63,7 +63,7 @@
     /* ⚠️ (۱۴۰۵/۰۷/۰۲) طبق درخواستِ صریحِ کاربر: سه‌رنگِ اختصاصیِ
        دایره‌هایِ زیرِ تاریخ در تقویم — نارنجی=یادآوری، آبی=تعطیلیِ
        شمسی (جمعه + رسمی)، قرمز=تعطیلیِ چین. */
-    --dot-rem:#e08a1e; --dot-ir-hol:#2f6fb0; --dot-cn-hol:#c0392b;
+    --dot-rem:#e08a1e; --dot-ir-hol:#2f6fb0; --dot-cn-hol:#c0392b; --dot-meet:#7a3fc0;
   }
   *{box-sizing:border-box}
   body{
@@ -379,6 +379,17 @@
   .dg-pend .dg-asub b{ text-decoration:none }
   .dg-pbtn{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px }
   .theme-btn{ margin-inline-start:auto; align-self:center; background:var(--card); border:1.5px solid var(--line); color:var(--ink); border-radius:20px; padding:6px 12px; font-size:12px; font-family:inherit; cursor:pointer }
+
+/* (۱۴۰۵/۱۰/۰۶) جلسه‌ها و روزِ کاریِ جبرانیِ چین در تقویم */
+.cal-day .cal-dot.dot-meet{ background:var(--dot-meet) }
+.cal-day .cal-dot.dot-cn-comp{ background:transparent; border:1px solid var(--dot-cn-hol); box-sizing:border-box; width:5px; height:5px }
+.meet-card{ border:1.5px solid var(--dot-meet); border-radius:12px; padding:9px 11px; margin-bottom:8px; background:var(--card) }
+.meet-card.mc-cx{ opacity:.6 } .meet-card.mc-cx .mc-title{ text-decoration:line-through }
+.mc-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.mc-time{ font-weight:800; color:var(--dot-meet); font-size:13px; min-width:44px }
+.mc-title{ font-weight:700 } .mc-sub{ font-size:12px; color:var(--ink-soft); margin-top:4px; line-height:1.8 }
+.mc-sub a{ color:var(--dot-meet); font-weight:700 }
+.icon-btn.mt-on{ background:var(--dot-meet); color:#fff; border-color:var(--dot-meet) }
 </style>
 </head>
 <body>
@@ -500,6 +511,80 @@ const IR_LUNAR_H={
 const CN_G={'2025-1-28':'عید بهار🧨','2025-1-29':'عید بهار🧨','2025-1-30':'عید بهار🧨','2025-1-31':'عید بهار🧨','2025-2-1':'عید بهار🧨','2025-2-2':'عید بهار🧨','2025-2-3':'عید بهار🧨','2025-2-4':'عید بهار🧨','2025-5-1':'روز کارگر','2025-5-2':'روز کارگر','2025-5-3':'روز کارگر','2025-5-4':'روز کارگر','2025-5-5':'روز کارگر','2025-10-1':'هفته ملی🇨🇳','2025-10-2':'هفته ملی🇨🇳','2025-10-3':'هفته ملی🇨🇳','2025-10-4':'هفته ملی🇨🇳','2025-10-5':'هفته ملی🇨🇳','2025-10-6':'هفته ملی🇨🇳','2025-10-7':'هفته ملی🇨🇳','2026-2-15':'عید بهار🧨','2026-2-16':'عید بهار🧨','2026-2-17':'عید بهار🧨','2026-2-18':'عید بهار🧨','2026-2-19':'عید بهار🧨','2026-2-20':'عید بهار🧨','2026-2-21':'عید بهار🧨','2026-2-22':'عید بهار🧨','2026-2-23':'عید بهار🧨','2026-5-1':'روز کارگر','2026-5-2':'روز کارگر','2026-5-3':'روز کارگر','2026-5-4':'روز کارگر','2026-5-5':'روز کارگر','2026-10-1':'هفته ملی🇨🇳','2026-10-2':'هفته ملی🇨🇳','2026-10-3':'هفته ملی🇨🇳','2026-10-4':'هفته ملی🇨🇳','2026-10-5':'هفته ملی🇨🇳','2026-10-6':'هفته ملی🇨🇳','2026-10-7':'هفته ملی🇨🇳'};
 const CN_S={};
 Object.entries(CN_G).forEach(([k,v])=>{ const [y,m,d]=k.split('-').map(Number); const s=jdToS(gToJD(y,m,d)); CN_S[`${s.y}-${s.m}-${s.d}`]=v; });
+
+// ⚠️ (۱۴۰۵/۱۰/۰۶) منبعِ واحدِ تعطیلاتِ چین = سرور (/api/worklog/holidays/compat/ ← worklog/holidays.py)، همان که CRM/ERP/SLA/گوگل می‌خوانند.
+// فهرستِ دستیِ بالا (۲۰۲۵ و ۲۰۲۶) فقط پشتیبان است تا اگر سرور در دسترس نبود، تقویم خالی نشود. روزهایِ کاریِ جبرانی (آخرِ هفته‌یِ کاریِ چینی) هم از همین منبع می‌آید.
+const CN_COMP = {};
+let _cnLoaded = false;
+function cnName(m, d){
+  if(m===1 && d<=3) return 'سال نو میلادی';
+  if((m===1 && d>=15) || m===2) return 'عید بهار🧨';
+  if(m===4) return 'چینگ‌مینگ';
+  if(m===5) return 'روز کارگر';
+  if(m===6) return 'جشن قایقِ اژدها';
+  if(m===9) return 'میان‌پاییز';
+  if(m===10) return 'هفته ملی🇨🇳';
+  return 'تعطیلِ چین';
+}
+async function loadChinaHolidays(){
+  if(_cnLoaded) return;
+  try{
+    const r = await fetch('https://api.smartchipelec.com/api/worklog/holidays/compat/', {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    (d.china_holiday||[]).forEach(iso=>{ const [y,m,dd]=iso.split('-').map(Number); const s=jdToS(gToJD(y,m,dd)); CN_S[`${s.y}-${s.m}-${s.d}`]=cnName(m,dd); });
+    (d.china_compensatory||[]).forEach(iso=>{ const [y,m,dd]=iso.split('-').map(Number); const s=jdToS(gToJD(y,m,dd)); CN_COMP[`${s.y}-${s.m}-${s.d}`]='روزِ کاریِ جبرانیِ چین (آخرِ هفته‌یِ کاری)'; });
+    _cnLoaded = true;
+  }catch(e){ /* پشتیبانِ دستی می‌ماند؛ دفعهٔ بعد دوباره تلاش می‌شود */ }
+}
+
+// ══════ (۱۴۰۵/۱۰/۰۶) جلسه‌ها در تقویم ══════
+// از همان /api/announce/meetings/ که «کارهای من» (me.html) می‌خواند: جلسه‌هایی که من دعوت‌شده/دبیر/برگزارکننده‌اش هستم؛ پس تقویمِ هر نفر فقط جلسه‌هایِ خودش را نشان می‌دهد.
+const MEET_API = 'https://api.smartchipelec.com/api/announce/';
+let MEETINGS = [];
+const RSVP_T = {yes:'✅ می‌آیم', no:'❌ نمی‌توانم', maybe:'❔ شاید', ack:'👁 خواندم', '':'⏳ بی‌پاسخ'};
+function _myEmail(){ return (localStorage.getItem('smartchip_user_email')||localStorage.getItem('smartchip_erp_email')||'').toLowerCase(); }
+async function loadMeetings(){
+  try{
+    const r = await fetch(MEET_API+'meetings/?email='+encodeURIComponent(_myEmail()), {cache:'no-store', headers:{'X-Madar-Email':_myEmail()}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    MEETINGS = (d.meetings||[]).filter(m=>m && m.date);
+  }catch(e){ MEETINGS = []; }
+}
+function renderMeetingCard(m){
+  const cx = m.status==='canceled', my = m.my||{}, role = my.role||'';
+  const tm = [m.time?fn(m.time):'', m.end?('تا '+fn(m.end)):''].filter(Boolean).join(' ');
+  const where = m.link ? `<a href="${escHtml(m.link)}" target="_blank" rel="noopener">🔗 ورود به جلسهٔ آنلاین</a>` : (m.place ? '📍 '+escHtml(m.place) : '');
+  const tag = role==='host' ? 'برگزارکننده' : (role==='secretary' ? 'دبیرِ جلسه' : '');
+  const canRsvp = !cx && role && role!=='host';
+  const btns = canRsvp ? `<div class="t-actions" style="margin-top:6px">${['yes','no','maybe'].map(k=>`<button class="icon-btn${my.rsvp===k?' mt-on':''}" data-rsvp="${m.id}:${k}">${RSVP_T[k]}</button>`).join('')}</div>` : '';
+  return `<div class="meet-card${cx?' mc-cx':''}">
+    <div class="mc-top"><span class="mc-time">${tm||'—'}</span><span class="mc-title">${escHtml(m.title||'جلسه')}</span>${cx?'<span class="status-chip cancelled">لغو شد</span>':''}${tag?`<span class="tag-recur">${tag}</span>`:''}</div>
+    ${where?`<div class="mc-sub">${where}</div>`:''}
+    ${m.agenda?`<div class="mc-sub">${escHtml(String(m.agenda).slice(0,160))}</div>`:''}
+    ${canRsvp?`<div class="mc-sub">پاسخِ من: <b>${RSVP_T[my.rsvp||'']}</b></div>`:''}
+    ${btns}</div>`;
+}
+function dayMeetings(dateStr){ return MEETINGS.filter(m=>m.date===dateStr).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')); }
+function renderDayMeetings(dateStr){
+  const ms = dayMeetings(dateStr);
+  return ms.length ? `<div class="sec-label"><span>🗓 جلسه‌ها (${fn(ms.length)})</span></div>${ms.map(renderMeetingCard).join('')}` : '';
+}
+async function meetRsvp(id, ans){
+  try{
+    const r = await fetch(MEET_API+id+'/rsvp/', {method:'POST', headers:{'Content-Type':'application/json','X-Madar-Email':_myEmail()}, body:JSON.stringify({answer:ans})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok || j.ok===false){ showToast('❌ '+(j.error||'ثبت نشد')); return false; }
+    return true;
+  }catch(e){ showToast('❌ ارتباط با سرور برقرار نشد'); return false; }
+}
+function wireMeetButtons(container){
+  container.querySelectorAll('[data-rsvp]').forEach(b=>b.addEventListener('click', async ()=>{
+    const [id, ans] = b.dataset.rsvp.split(':'); b.disabled = true;
+    if(await meetRsvp(id, ans)){ showToast('✅ پاسخِ شما ثبت شد'); await loadMeetings(); renderMain(); } else b.disabled = false;
+  }));
+}
 
 const STATUS_LABEL = {open:'باز', done:'تکمیل‌شده', cancelled:'کنسل‌شده', archived:'بایگانی'};
 
@@ -1094,6 +1179,8 @@ async function loadAllItems(){
 // سرور نیاز داریم، پس فقط اونجاها refreshData صدا زده می‌شه.
 async function refreshData(){
   allItems = await loadAllItems();
+  // جلسه‌ها و تعطیلاتِ چین از سرور؛ حداکثر ۴ ثانیه صبر (کندیِ آن‌ها نباید بقیه‌یِ صفحه را نگه دارد)
+  await Promise.race([Promise.all([loadMeetings(), loadChinaHolidays()]), new Promise(r=>setTimeout(r, 4000))]);
 }
 
 // ══════ (۱۴۰۵/۰۷/۰۵) طراحیِ جدید: «روزِ من» ══════
@@ -1229,6 +1316,7 @@ function renderToday(main){
       ${overdue.map(r=>renderRow(r,{whenText:fmtDateHuman(r.date)})).join('')}</div>` : ''}
     </div><div class="tg-main">
     <div class="sec-label" style="font-size:14px;color:var(--ink);margin-top:18px"><span>${dayTitle}</span><span style="font-size:11.5px;color:var(--ink-soft)">${fn(dayOpen.length)} کار <button class="btn btn-ghost btn-sm" type="button" data-new-reminder style="margin-inline-start:8px">＋ یادآوریِ جدید</button></span></div>
+    ${renderDayMeetings(selDay)}
     ${renderTimeline(dayOpen, nextKey)}
     ${doneDay.length ? `<button class="done-bar" data-toggle-done><span>✓ ${fn(doneDay.length)} کار ${isToday?'امروز':''} انجام شد</span><span>${showDoneToday?'بستن':'نمایش'}</span></button>
       ${showDoneToday ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">${doneDay.map(r=>renderRow(r,{hideChip:true, whenText:r.time?fn(r.time):''})).join('')}</div>` : ''}` : ''}
@@ -1324,6 +1412,7 @@ function renderMain(){
     renderDelegations(main);
   }
   wireItemButtons(main);
+  wireMeetButtons(main);
   wireNewButtons(main);
   updateDelegBadge();
 }
@@ -1350,7 +1439,9 @@ function renderCalendar(main){
   const itemsByDate = {};
   allItems.filter(r=>r.status==='open').forEach(r=>{ if(r.date) (itemsByDate[r.date] = itemsByDate[r.date]||[]).push(r); });
 
-  const monthHolidays = [];
+  const meetByDate = {};
+  MEETINGS.filter(m=>m.status!=='canceled').forEach(m=>{ (meetByDate[m.date] = meetByDate[m.date]||[]).push(m); });
+  const monthHolidays = [], monthComp = [];
   let cells = '';
   for(let i=0;i<startOffset;i++) cells += '<div></div>';
   for(let d=1; d<=totalDays; d++){
@@ -1361,6 +1452,9 @@ function renderCalendar(main){
     const lunarH = IR_LUNAR_H[sk] || null;
     const cnH = CN_S[sk] || null;
     const hasRem = !!itemsByDate[dateStr];
+    const hasMeet = !!meetByDate[dateStr];
+    const compH = CN_COMP[sk] || null;
+    if(compH) monthComp.push(d);
     // ⚠️ (۱۴۰۵/۰۷/۰۲) طبق درخواستِ صریحِ کاربر: جمعه هم مثلِ یه
     // تعطیلیِ رسمیِ شمسی (هفتگی) درنظر گرفته می‌شه — هم رنگِ خودِ
     // عددِ روز، هم دایره‌یِ آبیِ زیرش.
@@ -1382,13 +1476,15 @@ function renderCalendar(main){
     // ⚠️ (۱۴۰۵/۰۷/۰۲) طبق درخواستِ صریحِ کاربر: سه دایره‌ی مجزا —
     // نارنجی=یادآوریِ بازِ همون روز، آبی=تعطیلیِ شمسی (جمعه یا رسمی)،
     // قرمز=تعطیلیِ چین. هر روز می‌تونه هم‌زمان چندتاشو داشته باشه.
-    const dotsRow = (hasRem||isIrHoliday||cnH) ? `<span class="dots-row">
+    const dotsRow = (hasRem||isIrHoliday||cnH||hasMeet||compH) ? `<span class="dots-row">
       ${hasRem?'<span class="cal-dot dot-rem" title="یادآوریِ باز"></span>':''}
       ${isIrHoliday?'<span class="cal-dot dot-ir-hol" title="تعطیلیِ شمسی"></span>':''}
       ${cnH?'<span class="cal-dot dot-cn-hol" title="تعطیلیِ چین"></span>':''}
+      ${compH?'<span class="cal-dot dot-cn-comp" title="روزِ کاریِ جبرانیِ چین"></span>':''}
+      ${hasMeet?'<span class="cal-dot dot-meet" title="جلسه"></span>':''}
     </span>` : '';
     const g = jalaliToGregorian(calYear, calMonth, d);
-    const tipH = [fixedH,lunarH,cnH].filter(Boolean).map(fxStripFlags).join(' / ');
+    const tipH = [fixedH,lunarH,cnH,compH].filter(Boolean).map(fxStripFlags).join(' / ');
     cells += `<div class="cal-day ${dateStr===today?'today':''} ${hasRem?'has-rem':''} ${isFriday?'friday':''} ${dateStr===selectedCalDate?'selected':''}" data-cal-day="${dateStr}"${tipH?` title="${escHtml(tipH)}"`:''}>
       <span class="day-num">${fn(d)}</span>
       <span class="g-date">${g.m}/${g.d}</span>
@@ -1411,6 +1507,8 @@ function renderCalendar(main){
         <span><span class="dot" style="background:var(--dot-rem)"></span>یادآوریِ باز</span>
         <span><span class="dot" style="background:var(--dot-ir-hol)"></span>تعطیلیِ شمسی (جمعه/رسمی)</span>
         <span><span class="dot" style="background:var(--dot-cn-hol)"></span>تعطیلِ چین</span>
+        <span><span class="dot" style="background:transparent;border:1px solid var(--dot-cn-hol);box-sizing:border-box"></span>روزِ کاریِ جبرانیِ چین</span>
+        <span><span class="dot" style="background:var(--dot-meet)"></span>جلسه</span>
         <span>📅 عددِ کوچیک = تاریخِ میلادی</span>
       </div>
     </div>
@@ -1423,6 +1521,7 @@ function renderCalendar(main){
         const range = g.to > g.from ? `${fn(g.from)} تا ${fn(g.to)} ${SMONTHS[calMonth-1]} <span class="hol-n">(${fn(g.to-g.from+1)} روز)</span>` : `${fn(g.from)} ${SMONTHS[calMonth-1]}`;
         return `<div class="hol-row"><div class="hol-t">${badges}<span>${escHtml(g.label)}</span></div><div class="hol-d">${range}</div></div>`;
       }).join('') : '<div class="empty">این ماه تعطیلی ندارد ✅</div>'}
+      ${monthComp.length ? `<div class="hol-row"><div class="hol-t"><span class="hol-badge cn">چین</span><span>روزِ کاریِ جبرانی (چینی‌ها کار می‌کنند)</span></div><div class="hol-d">${monthComp.map(x=>fn(x)).join('، ')} ${SMONTHS[calMonth-1]}</div></div>` : ''}
     </div>
     </div></div>
   `;
@@ -1437,10 +1536,12 @@ function renderCalendar(main){
         <div style="font-weight:700">${fmtDateHuman(dateStr)}</div>
         <button class="btn btn-ghost btn-sm" id="calAddForDayBtn" style="width:auto;font-size:11px;padding:6px 10px">+ یادآوریِ جدید برایِ این روز</button>
       </div>
-      ${items.length?renderList(items):'<div class="empty">یادآوری‌ای برای این روز نیست</div>'}
+      ${renderDayMeetings(dateStr)}
+      ${items.length?renderList(items):(dayMeetings(dateStr).length?'':'<div class="empty">یادآوری‌ای برای این روز نیست</div>')}
     </div>`;
     detail.querySelector('#calAddForDayBtn').addEventListener('click', ()=>openReminderModal(null, dateStr));
     wireItemButtons(detail);
+    wireMeetButtons(detail);
   }
   main.querySelectorAll('[data-cal-day]').forEach(el=>el.addEventListener('click', ()=>{
     const dateStr = el.dataset.calDay;
