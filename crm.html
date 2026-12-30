@@ -1479,7 +1479,7 @@ async function init(){
   }
   currentUser=userInfo;
   document.getElementById('userChipText').innerHTML=`${userInfo.name||userInfo.email} — ${roleLabel(userInfo.role)} &nbsp;|&nbsp; <a href="#" onclick="clearStoredEmail();location.reload();return false;" style="color:var(--accent);">تغییر کاربر</a>`;
-  loadCalendarHolidays(); // تقویم/تعطیلات از Django — برای محاسبه‌ی SLA لازمه
+  loadCalendarHolidays(); loadCrmMeetings(); // تقویم/تعطیلات از Django — برای محاسبه‌ی SLA لازمه
   // ⚠️ (۱۴۰۵/۰۷/۰۴) طبق شکایتِ کاربر از کندیِ بارگذاری: قبلاً این ۱۴ درخواست یکی‌یکی و پشتِ سرِ هم
   // اجرا می‌شدن (هر کدوم تا ۲×۱۲ ثانیه)، پس زمانِ کل = جمعِ همه. الان همه با هم شروع می‌شن و زمانِ کل
   // = کُندترین درخواست. هر بخش مستقل خطاش رو می‌گیره تا خرابیِ یکی بقیه رو معطل نکنه.
@@ -8492,6 +8492,7 @@ async function loadCalendarHolidays(){
       CHINA_HOLIDAYS_SET = new Set(data.china_holiday||[]);
       CHINA_COMPENSATORY_SET = new Set(data.china_compensatory||[]);
       GLOBAL_HOLIDAYS_SET = new Set(data.global||[]);
+      try{ cnMergeServer(data); const cv=document.getElementById('calendarView'); if(cv&&cv.classList.contains('active')) renderCal(); }catch(e){ console.warn('⚠️ ترکیبِ تعطیلاتِ چین با سرور:', e); }
       return;
     }catch(e){ console.warn('⚠️ لود تقویم از', url, 'شکست خورد:', e); }
   }
@@ -8585,7 +8586,7 @@ Object.entries(CN_G).forEach(([k,v])=>{const[y,m,d]=k.split('-').map(Number);con
 // نکته: گروه‌بندی بر اساس JD گریگوری اصلی انجام می‌شود (نه عدد مرتب‌سازی شمسی)
 // زیرا وقتی یک بازه از پایان یک ماه شمسی به ابتدای ماه بعد می‌رود، عدد مرتب‌سازی
 // شمسی به‌هم می‌خورد ولی روزهای واقعی همچنان متوالی‌اند.
-const CN_HOLIDAY_BLOCKS=(()=>{
+function buildCnBlocks(){
   const items=Object.keys(CN_G).map(k=>{
     const[gy,gm,gd]=k.split('-').map(Number);
     const gjd=gToJD(gy,gm,gd);
@@ -8604,7 +8605,32 @@ const CN_HOLIDAY_BLOCKS=(()=>{
   });
   if(cur) blocks.push(cur);
   return blocks.filter(b=>b.length>5); // فقط بلوک‌های بیش از ۵ روز
-})();
+}
+let CN_HOLIDAY_BLOCKS=buildCnBlocks();
+
+// ⚠️ (۱۴۰۵/۱۰/۰۶) تعطیلاتِ چینِ تقویمِ CRM (نمایش + هشدارِ سفارش‌گذاری) قبلاً فقط از فهرستِ دستیِ بالا (۲۰۲۵ و ۲۰۲۶) می‌آمد؛
+// پس ۲۰۲۷ هیچ‌جا نبود و روزهایِ کاریِ جبرانی هم نشان داده نمی‌شد. حالا بعد از دریافتِ منبعِ واحدِ سرور (worklog/holidays.py) با آن ترکیب
+// و هشدارِ سفارش‌گذاری دوباره ساخته می‌شود. فهرستِ دستی فقط پشتیبان است.
+const CN_COMP_S={};   // روزِ کاریِ جبرانیِ چین (کلید: سال-ماه-روزِ شمسی)
+function cnName(m,d){
+  if(m===1&&d<=3) return 'سال نو میلادی';
+  if((m===1&&d>=15)||m===2) return 'عید بهار🧨';
+  if(m===4) return 'چینگ‌مینگ';
+  if(m===5) return 'روز کارگر';
+  if(m===6) return 'جشن قایقِ اژدها';
+  if(m===9) return 'میان‌پاییز';
+  if(m===10) return 'هفته ملی🇨🇳';
+  return 'تعطیلِ چین';
+}
+function cnMergeServer(data){
+  const hol=(data&&data.china_holiday)||[], comp=(data&&data.china_compensatory)||[];
+  if(!hol.length&&!comp.length) return;
+  hol.forEach(iso=>{const[y,m,d]=iso.split('-').map(Number);CN_G[`${y}-${m}-${d}`]=cnName(m,d);});
+  comp.forEach(iso=>{const[y,m,d]=iso.split('-').map(Number);const s=jdToS(gToJD(y,m,d));CN_COMP_S[`${s.y}-${s.m}-${s.d}`]='روزِ کاریِ جبرانیِ چین';});
+  Object.keys(CN_S).forEach(k=>delete CN_S[k]);
+  Object.entries(CN_G).forEach(([k,v])=>{const[y,m,d]=k.split('-').map(Number);const s=jdToS(gToJD(y,m,d));CN_S[`${s.y}-${s.m}-${s.d}`]=v;});
+  CN_HOLIDAY_BLOCKS=buildCnBlocks();
+}
 
 function getChinaPreOrderWarnings(){
   // برمی‌گرداند: [{warnDate(sortVal), holidayLabel, startDateStr, length}]
@@ -8709,6 +8735,7 @@ function renderCal(){
   // هشدار سفارش‌گذاری یک ماه قبل از تعطیلات طولانی چین (محاسبه‌شده یک‌بار در سطح فایل)
   const chinaPreOrderMap=new Map();
   getChinaPreOrderWarnings().forEach(w=>{ if(!chinaPreOrderMap.has(w.warnSv)) chinaPreOrderMap.set(w.warnSv,w); });
+  const compDays=[];
   cells.forEach((cell,idx)=>{
     const dow=idx%7;const wknd=dow===5||dow===6;
     const sk=`${cell.y}-${cell.m}-${cell.d}`;
@@ -8717,6 +8744,8 @@ function renderCal(){
     const lunarH=!cell.other?(IR_LUNAR_H[sk]||null):null; // تعطیلات مذهبی/قمری — 🌙
     const irH=fixedH||lunarH; // برای سازگاری با کدهای قدیمی‌تر که فقط یک نوع تعطیل ایران را بررسی می‌کنند
     const cnH=CN_S[sk]||null;
+    const compH=!cell.other?(CN_COMP_S[sk]||null):null;
+    if(compH) compDays.push(cell.d);
     const both=!!(irH&&cnH);const isToday=sk===tk&&!cell.other;
     if(!cell.other&&(fixedH||lunarH||cnH))hols.push({d:cell.d,fixedH,lunarH,cnH});
     let gL='';try{const jd=sToJD(cell.y,cell.m,cell.d);const g=jdToGS(jd);gL=`${g.day}/${g.month}`;}catch(e){}
@@ -8729,6 +8758,7 @@ function renderCal(){
       const label=labelParts[0]||'';
       tag=`<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(245,158,11,.15);color:#fbbf24;display:block" title="${labelParts.join(' / ')}">${flagIcons} ${label.substring(0,12)}</span>`;
     }
+    if(compH) tag+=`<span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:rgba(239,68,68,.12);color:#f87171;display:block;margin-top:2px" title="${compH} — چینی‌ها در این روز کار می‌کنند">🇨🇳 کارِ جبرانی</span>`;
     // یادآوری‌های دوره‌ای — تاریخ موعد یا تاریخ‌های هشدار قبل از موعد (همه‌ی دورهای آینده، نه فقط اولین)
     let recurTag='';
     if(!cell.other){
@@ -8817,6 +8847,7 @@ function renderCal(){
     <div>${labels.join(' / ')}${multiCount>1?'<div style="font-size:9px;color:#fbbf24">⚠️ چند تعطیلی هم‌زمان</div>':''}<div style="color:var(--muted);font-size:9px">${fn(calM)}/${fn(h.d)}</div></div>
   </div>`;
   }).join(''):`<div style="padding:12px;font-size:11px;color:var(--muted)">تعطیلی ندارد ✅</div>`;
+  if(compDays.length) document.getElementById('calHolList').innerHTML+=`<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(42,47,74,.4);font-size:11px"><div style="font-size:13px;margin-top:1px;flex-shrink:0;">🇨🇳</div><div>روزِ کاریِ جبرانی (چینی‌ها کار می‌کنند)<div style="color:var(--muted);font-size:9px">${compDays.map(x=>fn(calM)+'/'+fn(x)).join('، ')}</div></div></div>`;
   // warning
   const cnThisM=hols.filter(h=>h.cnH);
   const cw=document.getElementById('calWarn');
@@ -10538,9 +10569,30 @@ function buildCustomerTimelineHTML(customerName){
   }).join('') + '</div>';
 }
 
+// ══ (۱۴۰۵/۱۰/۰۶) جلسه‌ها در تقویمِ CRM ══ از همان /api/announce/meetings/ که «کارهای من» می‌خواند: فقط جلسه‌هایِ خودِ کاربر (دعوت‌شده/دبیر/برگزارکننده)
+let crmMeetings=[];
+async function loadCrmMeetings(){
+  try{
+    const em=(getStoredEmail()||'').toLowerCase();
+    const r=await fetch('https://api.smartchipelec.com/api/announce/meetings/?email='+encodeURIComponent(em),{cache:'no-store',headers:{'X-Madar-Email':em}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    crmMeetings=(d.meetings||[]).filter(m=>m&&m.date);
+  }catch(e){ crmMeetings=[]; }
+  try{ const cv=document.getElementById('calendarView'); if(cv&&cv.classList.contains('active')) renderCal(); }catch(e){}
+}
+function _mEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function getCalDayItems(y,m,d){
   const cellSv=y*10000+m*100+d;
-  const items={reminders:[], followup:[], chqRec:[], chqPaid:[], ship:[]};
+  const items={meet:[], reminders:[], followup:[], chqRec:[], chqPaid:[], ship:[]};
+  (crmMeetings||[]).forEach(mt=>{
+    const [my,mm,md]=String(mt.date).split('-').map(Number);
+    if(my*10000+mm*100+md!==cellSv) return;
+    const cx=mt.status==='canceled', role=(mt.my&&mt.my.role)||'';
+    const when=[mt.time?fn(mt.time):'',mt.end?('تا '+fn(mt.end)):''].filter(Boolean).join(' ');
+    const sub=[when,mt.place?('📍 '+mt.place):'',mt.link?'🔗 جلسهٔ آنلاین':'',role==='host'?'برگزارکننده':(role==='secretary'?'دبیرِ جلسه':'')].filter(Boolean).map(_mEsc).join(' · ');
+    items.meet.push({kind:cx?'جلسه (لغو شد)':'جلسه', label:_mEsc(mt.title||'جلسه'), sub});
+  });
 
   (freeReminders||[]).forEach(r=>{
     if(r.done) return;
@@ -10572,6 +10624,7 @@ function getCalDayItems(y,m,d){
 }
 
 const CAL_BADGE_CATS=[
+  {key:'meet',      icon:'🗓', bg:'rgba(185,140,245,.28)'},
   {key:'ship',      icon:'🚢', bg:'rgba(27,175,122,.22)'},
   {key:'reminders', icon:'🔔', bg:'rgba(167,139,250,.22)'},
   {key:'followup',  icon:'🔁', bg:'rgba(240,165,0,.22)'},
